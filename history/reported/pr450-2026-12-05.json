@@ -1,0 +1,19 @@
+{
+  "kind": "reported_aggregate",
+  "source": "https://github.com/pyutils/line_profiler/pull/450#issuecomment-7443377875",
+  "reported_at_utc": "2026-12-05T18:43:35Z",
+  "baseline_revision": "958d4a8dfa242f6c1d601bade6d493f9f466a518",
+  "candidate_revision": "a231014c0e26d5ab12787f0ed52dccb42c3d6e31",
+  "provenance": "Author-reported aggregates, not independently reproduced; original harness and raw samples not supplied. Not eligible for automated regression comparison.",
+  "python_versions": ["3.10", "3.13", "3.15"],
+  "scenario_count": 17,
+  "categories": {
+    "sync": {"scenarios": ["tight_loop", "many_calls", "calls_unprofiled", "recursive", "shallow_after_deep", "generators", "hot_decorated", "wrap_both"], "default_speedup": [1.64, 1.64, 1.73, 1.67], "wrapped_speedup": [1.18, 4.80, 4.36, 2.92], "old_runtime_ratio_all": 7.53, "new_runtime_ratio_all": 4.53},
+    "async": {"scenarios": ["async_calls", "async_tasks"], "default_speedup": [1.60, 1.46, 1.48, 1.52], "wrapped_speedup": [1.11, 5.70, 5.73, 3.31], "old_runtime_ratio_all": 3.12, "new_runtime_ratio_all": 2.05},
+    "threads": {"scenarios": ["threads_8", "threads_64", "thread_churn", "threads_distinct"], "default_speedup": [1.57, 1.61, 1.61, 1.59], "wrapped_speedup": [1.42, 5.38, 5.39, 3.45], "old_runtime_ratio_all": 3.92, "new_runtime_ratio_all": 2.46},
+    "cython": {"scenarios": ["cy_tight_loop", "cy_many_calls", "cy_recursive"], "default_speedup": [2.39, 2.09, 2.21, 2.23], "wrapped_speedup": [1.23, 5.85, 5.93, 3.50], "old_runtime_ratio_all": 38.24, "new_runtime_ratio_all": 17.55},
+    "overall": {"default_speedup": [1.73, 1.68, 1.74, 1.72], "wrapped_speedup": [1.23, 5.21, 5.00, 3.18], "old_runtime_ratio_all": 7.75, "new_runtime_ratio_all": 4.54}
+  },
+  "array_order": ["3.10", "3.13", "3.15", "all_versions"],
+  "metric_labels": "Speedup values as labeled by the PR author. Runtime ratio is reported relative to no profiling."
+}

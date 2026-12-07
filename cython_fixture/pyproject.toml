@@ -1,0 +1,9 @@
+[build-system]
+requires = ["setuptools>=61", "Cython>=3.0.3"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "lpbench-cython"
+version = "0.1.0"
+requires-python = ">=3.10"
+[tool.setuptools.package-data]
+lpbench_cython = ["*.pyx"]

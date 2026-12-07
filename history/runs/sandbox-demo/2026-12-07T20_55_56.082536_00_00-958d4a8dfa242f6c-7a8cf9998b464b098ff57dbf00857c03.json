@@ -1,0 +1,1506 @@
+{
+  "cases": [
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 56,
+              "observed": 50000,
+              "target": "tight"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "tight_loop",
+      "pairs": [
+        {
+          "control_ns": 1942300,
+          "profiled_ns": 21727284
+        },
+        {
+          "control_ns": 1269449,
+          "profiled_ns": 17015288
+        },
+        {
+          "control_ns": 1474313,
+          "profiled_ns": 18959656
+        },
+        {
+          "control_ns": 4171653,
+          "profiled_ns": 21197052
+        },
+        {
+          "control_ns": 2068671,
+          "profiled_ns": 19498659
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 50000,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 61,
+              "observed": 10000,
+              "target": "leaf"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "many_calls",
+      "pairs": [
+        {
+          "control_ns": 615626,
+          "profiled_ns": 4732171
+        },
+        {
+          "control_ns": 464929,
+          "profiled_ns": 4718473
+        },
+        {
+          "control_ns": 522857,
+          "profiled_ns": 4544095
+        },
+        {
+          "control_ns": 491200,
+          "profiled_ns": 3153357
+        },
+        {
+          "control_ns": 465676,
+          "profiled_ns": 4508065
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 10000,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 500,
+              "line": 72,
+              "observed": 500,
+              "target": "outer"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "calls_unprofiled",
+      "pairs": [
+        {
+          "control_ns": 986584,
+          "profiled_ns": 4093307
+        },
+        {
+          "control_ns": 1187301,
+          "profiled_ns": 3901452
+        },
+        {
+          "control_ns": 1124328,
+          "profiled_ns": 1899593
+        },
+        {
+          "control_ns": 1950787,
+          "profiled_ns": 2103426
+        },
+        {
+          "control_ns": 1055219,
+          "profiled_ns": 1360461
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 76,
+              "observed": 5125,
+              "target": "recursive"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "recursive",
+      "pairs": [
+        {
+          "control_ns": 191356,
+          "profiled_ns": 3665148
+        },
+        {
+          "control_ns": 267147,
+          "profiled_ns": 3300256
+        },
+        {
+          "control_ns": 186895,
+          "profiled_ns": 3461546
+        },
+        {
+          "control_ns": 218867,
+          "profiled_ns": 2386541
+        },
+        {
+          "control_ns": 797192,
+          "profiled_ns": 5077409
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 125,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 10201,
+              "line": 76,
+              "observed": 10201,
+              "target": "recursive"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "shallow_after_deep",
+      "pairs": [
+        {
+          "control_ns": 526141,
+          "profiled_ns": 10300835
+        },
+        {
+          "control_ns": 441871,
+          "profiled_ns": 7552754
+        },
+        {
+          "control_ns": 3338501,
+          "profiled_ns": 6227198
+        },
+        {
+          "control_ns": 452593,
+          "profiled_ns": 4114943
+        },
+        {
+          "control_ns": 464713,
+          "profiled_ns": 4534346
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 5000,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 5000,
+              "line": 83,
+              "observed": 5000,
+              "target": "generator"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "generators",
+      "pairs": [
+        {
+          "control_ns": 224060,
+          "profiled_ns": 2132978
+        },
+        {
+          "control_ns": 173887,
+          "profiled_ns": 2786266
+        },
+        {
+          "control_ns": 181611,
+          "profiled_ns": 2114620
+        },
+        {
+          "control_ns": 211190,
+          "profiled_ns": 2242078
+        },
+        {
+          "control_ns": 210809,
+          "profiled_ns": 2269613
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 61,
+              "observed": 2500,
+              "target": "leaf"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "hot_decorated",
+      "pairs": [
+        {
+          "control_ns": 118481,
+          "profiled_ns": 184645605
+        },
+        {
+          "control_ns": 651378,
+          "profiled_ns": 169290309
+        },
+        {
+          "control_ns": 117334,
+          "profiled_ns": 180269355
+        },
+        {
+          "control_ns": 1227371,
+          "profiled_ns": 164942159
+        },
+        {
+          "control_ns": 253534,
+          "profiled_ns": 175903878
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 2500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 1500,
+              "line": 61,
+              "observed": 1500,
+              "target": "leaf"
+            },
+            {
+              "expected": 1500,
+              "line": 87,
+              "observed": 1500,
+              "target": "nested"
+            }
+          ]
+        }
+      ],
+      "family": "sync",
+      "name": "wrap_both",
+      "pairs": [
+        {
+          "control_ns": 140660,
+          "profiled_ns": 98665044
+        },
+        {
+          "control_ns": 137146,
+          "profiled_ns": 97177089
+        },
+        {
+          "control_ns": 144354,
+          "profiled_ns": 96693463
+        },
+        {
+          "control_ns": 138184,
+          "profiled_ns": 95041426
+        },
+        {
+          "control_ns": 144632,
+          "profiled_ns": 94006967
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 1500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 2500,
+              "line": 91,
+              "observed": 2500,
+              "target": "async_leaf"
+            }
+          ]
+        }
+      ],
+      "family": "async",
+      "name": "async_calls",
+      "pairs": [
+        {
+          "control_ns": 1166835,
+          "profiled_ns": 2199954
+        },
+        {
+          "control_ns": 459977,
+          "profiled_ns": 2838220
+        },
+        {
+          "control_ns": 562386,
+          "profiled_ns": 1597006
+        },
+        {
+          "control_ns": 444924,
+          "profiled_ns": 1601006
+        },
+        {
+          "control_ns": 2214057,
+          "profiled_ns": 2260715
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 2500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 250,
+              "line": 96,
+              "observed": 250,
+              "target": "async_yield"
+            }
+          ]
+        }
+      ],
+      "family": "async",
+      "name": "async_tasks",
+      "pairs": [
+        {
+          "control_ns": 3132629,
+          "profiled_ns": 3758580
+        },
+        {
+          "control_ns": 1507987,
+          "profiled_ns": 2191106
+        },
+        {
+          "control_ns": 1679710,
+          "profiled_ns": 2161867
+        },
+        {
+          "control_ns": 1455816,
+          "profiled_ns": 2442800
+        },
+        {
+          "control_ns": 1661039,
+          "profiled_ns": 1823707
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 250,
+      "warnings": []
+    },
+    {
+      "family": "threads",
+      "name": "threads_8",
+      "pairs": [],
+      "reason": "worker exit 1: Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 119, in <module>\n    main()\n    ~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 115, in main\n    print(json.dumps(execute(args), allow_nan=False))\n                     ~~~~~~~^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 86, in execute\n    prepared.run()\n    ~~~~~~~~~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 207, in <lambda>\n    run = lambda: threaded(prof, enabled, workers, n, distinct)\n                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 135, in threaded\n    future.result()\n    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 449, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 127, in worker\n    with prof if enabled else nullcontext():\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"line_profiler/_profiler_base.pyx\", line 371, in line_profiler._profiler_base._LineProfilerBase.__exit__\n  File \"line_profiler/_profiler_base.pyx\", line 365, in line_profiler._profiler_base._LineProfilerBase.disable_by_count\n  File \"line_profiler/_line_profiler.pyx\", line 931, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 933, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 594, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_line_profiler.pyx\", line 613, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_sys_monitoring.pyx\", line 139, in line_profiler._sys_monitoring._SysMonitoringState.deregister\nValueError: tool 2 is not in use\n",
+      "status": "error"
+    },
+    {
+      "family": "threads",
+      "name": "threads_64",
+      "pairs": [],
+      "reason": "worker exit 1: Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 119, in <module>\n    main()\n    ~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 115, in main\n    print(json.dumps(execute(args), allow_nan=False))\n                     ~~~~~~~^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 86, in execute\n    prepared.run()\n    ~~~~~~~~~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 207, in <lambda>\n    run = lambda: threaded(prof, enabled, workers, n, distinct)\n                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 135, in threaded\n    future.result()\n    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 456, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 127, in worker\n    with prof if enabled else nullcontext():\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"line_profiler/_profiler_base.pyx\", line 371, in line_profiler._profiler_base._LineProfilerBase.__exit__\n  File \"line_profiler/_profiler_base.pyx\", line 365, in line_profiler._profiler_base._LineProfilerBase.disable_by_count\n  File \"line_profiler/_line_profiler.pyx\", line 931, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 933, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 594, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_line_profiler.pyx\", line 613, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_sys_monitoring.pyx\", line 139, in line_profiler._sys_monitoring._SysMonitoringState.deregister\nValueError: tool 2 is not in use\n",
+      "status": "error"
+    },
+    {
+      "family": "threads",
+      "name": "thread_churn",
+      "pairs": [],
+      "reason": "worker exit 1: Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 119, in <module>\n    main()\n    ~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 115, in main\n    print(json.dumps(execute(args), allow_nan=False))\n                     ~~~~~~~^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 86, in execute\n    prepared.run()\n    ~~~~~~~~~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 202, in run\n    threaded(prof, enabled, workers, 200)\n    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 135, in threaded\n    future.result()\n    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 456, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 127, in worker\n    with prof if enabled else nullcontext():\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"line_profiler/_profiler_base.pyx\", line 371, in line_profiler._profiler_base._LineProfilerBase.__exit__\n  File \"line_profiler/_profiler_base.pyx\", line 365, in line_profiler._profiler_base._LineProfilerBase.disable_by_count\n  File \"line_profiler/_line_profiler.pyx\", line 931, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 933, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 594, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_line_profiler.pyx\", line 613, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_sys_monitoring.pyx\", line 139, in line_profiler._sys_monitoring._SysMonitoringState.deregister\nValueError: tool 2 is not in use\n",
+      "status": "error"
+    },
+    {
+      "family": "threads",
+      "name": "threads_distinct",
+      "pairs": [],
+      "reason": "worker exit 1: Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 119, in <module>\n    main()\n    ~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 115, in main\n    print(json.dumps(execute(args), allow_nan=False))\n                     ~~~~~~~^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/worker.py\", line 86, in execute\n    prepared.run()\n    ~~~~~~~~~~~~^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 207, in <lambda>\n    run = lambda: threaded(prof, enabled, workers, n, distinct)\n                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 135, in threaded\n    future.result()\n    ~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 449, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/mnt/data/line-profiler-benchmarks/lpbench/workloads.py\", line 127, in worker\n    with prof if enabled else nullcontext():\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"line_profiler/_profiler_base.pyx\", line 371, in line_profiler._profiler_base._LineProfilerBase.__exit__\n  File \"line_profiler/_profiler_base.pyx\", line 365, in line_profiler._profiler_base._LineProfilerBase.disable_by_count\n  File \"line_profiler/_line_profiler.pyx\", line 931, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 933, in line_profiler._line_profiler.LineProfiler.disable\n  File \"line_profiler/_line_profiler.pyx\", line 594, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_line_profiler.pyx\", line 613, in line_profiler._line_profiler._LineProfilerManager._handle_disable_event\n  File \"line_profiler/_sys_monitoring.pyx\", line 139, in line_profiler._sys_monitoring._SysMonitoringState.deregister\nValueError: tool 2 is not in use\n",
+      "status": "error"
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 50000,
+              "line": 5,
+              "observed": 50000,
+              "target": "cy_tight"
+            }
+          ]
+        }
+      ],
+      "family": "cython",
+      "fixture_source_sha256": "c3620970f4b3f082c6da6b3628470a389d83e03eb4a816b022dac55965d7118b",
+      "fixture_version": "0.1.0",
+      "name": "cy_tight_loop",
+      "pairs": [
+        {
+          "control_ns": 25287,
+          "profiled_ns": 17626038
+        },
+        {
+          "control_ns": 47056,
+          "profiled_ns": 15174884
+        },
+        {
+          "control_ns": 22739,
+          "profiled_ns": 15855528
+        },
+        {
+          "control_ns": 22816,
+          "profiled_ns": 17218241
+        },
+        {
+          "control_ns": 142287,
+          "profiled_ns": 14861606
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 50000,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 10000,
+              "line": 10,
+              "observed": 10000,
+              "target": "cy_leaf"
+            }
+          ]
+        }
+      ],
+      "family": "cython",
+      "fixture_source_sha256": "c3620970f4b3f082c6da6b3628470a389d83e03eb4a816b022dac55965d7118b",
+      "fixture_version": "0.1.0",
+      "name": "cy_many_calls",
+      "pairs": [
+        {
+          "control_ns": 481306,
+          "profiled_ns": 3803559
+        },
+        {
+          "control_ns": 639993,
+          "profiled_ns": 3320522
+        },
+        {
+          "control_ns": 541229,
+          "profiled_ns": 3775116
+        },
+        {
+          "control_ns": 906153,
+          "profiled_ns": 2722120
+        },
+        {
+          "control_ns": 523809,
+          "profiled_ns": 4008502
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 10000,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [
+        {
+          "sample": -1,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        },
+        {
+          "sample": 0,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        },
+        {
+          "sample": 1,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        },
+        {
+          "sample": 4,
+          "targets": [
+            {
+              "expected": 5125,
+              "line": 14,
+              "observed": 5125,
+              "target": "cy_recursive"
+            }
+          ]
+        }
+      ],
+      "family": "cython",
+      "fixture_source_sha256": "c3620970f4b3f082c6da6b3628470a389d83e03eb4a816b022dac55965d7118b",
+      "fixture_version": "0.1.0",
+      "name": "cy_recursive",
+      "pairs": [
+        {
+          "control_ns": 177728,
+          "profiled_ns": 3346016
+        },
+        {
+          "control_ns": 170529,
+          "profiled_ns": 4011057
+        },
+        {
+          "control_ns": 171108,
+          "profiled_ns": 2327606
+        },
+        {
+          "control_ns": 168599,
+          "profiled_ns": 3481305
+        },
+        {
+          "control_ns": 172367,
+          "profiled_ns": 3035243
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 125,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [],
+      "family": "lifecycle",
+      "name": "enable_disable",
+      "pairs": [
+        {
+          "control_ns": 1888277,
+          "profiled_ns": 198123057
+        },
+        {
+          "control_ns": 499140,
+          "profiled_ns": 176221711
+        },
+        {
+          "control_ns": 671476,
+          "profiled_ns": 156384273
+        },
+        {
+          "control_ns": 1491055,
+          "profiled_ns": 160197985
+        },
+        {
+          "control_ns": 2033810,
+          "profiled_ns": 152059780
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 2500,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [],
+      "family": "startup",
+      "name": "import_time",
+      "pairs": [
+        {
+          "control_ns": 1722976143,
+          "profiled_ns": 1336664693
+        },
+        {
+          "control_ns": 1422075904,
+          "profiled_ns": 1743081269
+        },
+        {
+          "control_ns": 1404159273,
+          "profiled_ns": 1351009036
+        },
+        {
+          "control_ns": 1592042344,
+          "profiled_ns": 1343036860
+        },
+        {
+          "control_ns": 1423752604,
+          "profiled_ns": 1491655277
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 1,
+      "warnings": []
+    },
+    {
+      "backend": "monitoring",
+      "checks": [],
+      "family": "startup",
+      "name": "first_profiler",
+      "pairs": [
+        {
+          "control_ns": 2616086818,
+          "profiled_ns": 1534467035
+        },
+        {
+          "control_ns": 2032968958,
+          "profiled_ns": 1274422428
+        },
+        {
+          "control_ns": 1860007548,
+          "profiled_ns": 2412802081
+        },
+        {
+          "control_ns": 1845161011,
+          "profiled_ns": 1632718247
+        },
+        {
+          "control_ns": 1801002932,
+          "profiled_ns": 1799467868
+        }
+      ],
+      "status": "ok",
+      "timer": "not implemented",
+      "units": 1,
+      "warnings": []
+    }
+  ],
+  "config": {
+    "backend": "monitoring",
+    "samples": 5,
+    "scale": 0.5,
+    "tsc": "auto",
+    "warmups": 1,
+    "wrap": "off"
+  },
+  "environment": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "architecture": "x86_64",
+    "compiler": "GCC 14.2.0",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpu_governor": null,
+    "free_threaded_build": false,
+    "implementation": "CPython",
+    "kernel": "6.18.64",
+    "logical_cpu_count": 5,
+    "os": "Linux",
+    "python": "3.13.5",
+    "python_build": [
+      "main",
+      "Jul 15 2026 20:25:40"
+    ]
+  },
+  "kind": "measurement",
+  "machine": "sandbox-demo",
+  "run_id": "7a8cf9998b464b098ff57dbf00857c03",
+  "schema_version": 1,
+  "suite_id": "abb905ca3dff9508db97506386bc91c652df8fb4b8744d2f11d3cd59bf3d4dd1",
+  "suite_version": "0.1.0",
+  "target": {
+    "backend": "monitoring",
+    "build_toolchain": {
+      "Cython": "3.2.4",
+      "setuptools": "82.0.1",
+      "wheel": "0.46.3"
+    },
+    "provenance": "built-from-git",
+    "revision": "958d4a8dfa242f6c1d601bade6d493f9f466a518",
+    "version": "5.1.0"
+  },
+  "timestamp_utc": "2026-12-07T20:55:56.082536+00:00"
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+build/
+dist/
+*.so
+*.pyd
+cython_fixture/lpbench_cython/kernels.c
+results/
+
+target-source/

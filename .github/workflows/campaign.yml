@@ -1,0 +1,48 @@
+name: Compare profiler revisions
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Trusted line_profiler baseline ref'
+        required: true
+        default: '958d4a8dfa242f6c1d601bade6d493f9f466a518'
+      candidate:
+        description: 'Trusted line_profiler candidate ref'
+        required: true
+        default: 'main'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/checkout@v4
+        with:
+          repository: pyutils/line_profiler
+          fetch-depth: 0
+          path: target-source
+          persist-credentials: false
+      - name: Run campaign (hosted runner, exploratory only)
+        env:
+          BASELINE: ${{ inputs.baseline }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -o pipefail
+          mkdir -p results
+          python -m lpbench campaign --repo target-source --ref "$BASELINE" --ref "$CANDIDATE" \
+            --with-cython --machine "hosted-${GITHUB_RUN_ID}-${GITHUB_JOB}" \
+            --scale 0.5 --samples 5 --warmups 1 2>&1 | tee results/comparison.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign-python-${{ matrix.python }}
+          path: results/
+          if-no-files-found: ignore
