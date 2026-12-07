@@ -10,3 +10,5 @@ cython_fixture/lpbench_cython/kernels.c
 results/
 
 target-source/
+*.tar.gz
+*.zip
