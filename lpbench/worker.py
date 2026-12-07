@@ -12,6 +12,7 @@ import time
 import warnings
 
 from .workloads import CASES, check_hits, prepare
+from .compat import capabilities
 
 
 @contextmanager
@@ -50,10 +51,9 @@ def external_tracer(legacy, enabled):
 
 def execute(args):
     from line_profiler import _line_profiler as ext
-    from line_profiler import _diagnostics as diag
     case = CASES[args.case]
     n = max(1, round(case.units * args.scale)) if case.family != 'startup' else 1
-    legacy = bool(diag.USE_LEGACY_TRACE)
+    legacy = capabilities()['backend'] == 'legacy'
     timer = getattr(ext, '_tsc_status', lambda: 'not implemented')()
     result = {'name': case.name, 'family': case.family, 'units': n,
               'status': 'ok', 'timer': timer, 'backend': 'legacy' if legacy else 'monitoring',

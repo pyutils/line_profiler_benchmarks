@@ -49,19 +49,20 @@ def dump(run, path, exclusive=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(run, indent=2, sort_keys=True, allow_nan=False) + '\n'
-    if exclusive:
-        with path.open('x', encoding='utf8') as stream:
+    # Write a complete file before exposing it. A hard link provides an
+    # atomic, no-clobber publication for immutable measurements; mutable
+    # reports use atomic replacement instead. The temp file is on the same FS.
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.lpbench-')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf8') as stream:
             stream.write(payload)
-    else:
-        # A failed process must not leave a truncated JSON record.
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.lpbench-')
-        try:
-            with os.fdopen(fd, 'w', encoding='utf8') as stream:
-                stream.write(payload)
+        if exclusive:
+            os.link(temporary, path)
+        else:
             os.replace(temporary, path)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     return path
 
 
@@ -147,13 +148,25 @@ def historical(root):
     return sorted(records, key=lambda item: (item[1]['timestamp_utc'], item[1]['run_id']))
 
 
-def latest_compatible(root, candidate):
-    matches = [(p, r) for p, r in historical(root)
-               if r['timestamp_utc'] < candidate['timestamp_utc']
-               and r['run_id'] != candidate['run_id']
-               and r['target']['revision'] != candidate['target']['revision']
-               and not compatibility(r, candidate)
-               and {c['name'] for c in r['cases']} == {c['name'] for c in candidate['cases']}]
+def latest_compatible(root, candidate, baseline=None):
+    """Choose an explicit compatible baseline or latest *measurement* time.
+
+    Backfilled historical releases are not necessarily measured in release
+    order. An explicit run ID or full commit hash is preferred for gating.
+    """
+    matches = []
+    for p, r in historical(root):
+        if r['run_id'] == candidate['run_id'] or compatibility(r, candidate):
+            continue
+        if {c['name'] for c in r['cases']} != {c['name'] for c in candidate['cases']}:
+            continue
+        if baseline is None:
+            if (r['timestamp_utc'] >= candidate['timestamp_utc'] or
+                    r['target']['revision'] == candidate['target']['revision']):
+                continue
+        elif baseline not in (r['run_id'], r['target']['revision'], r['target'].get('ref')):
+            continue
+        matches.append((p, r))
     if not matches:
-        raise ValueError('no earlier compatible run for a different revision; use compare with an explicit baseline')
+        raise ValueError('no compatible run for requested baseline; use compare with an explicit measurement')
     return matches[-1]

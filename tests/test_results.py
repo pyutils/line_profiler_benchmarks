@@ -73,6 +73,18 @@ class ResultTests(unittest.TestCase):
             self.assertEqual(results.latest_compatible(root, candidate)[0], path)
             self.assertEqual(len(results.historical(root)), 2)
 
+    def test_explicit_baseline_can_select_backfilled_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            older_release = sample(rev='old', timestamp='2026-12-08T00:00:00+00:00')
+            older_release['target']['ref'] = 'v4.2.0'
+            path = results.record(older_release, root)
+            candidate = sample(rev='new', timestamp='2026-12-07T00:00:00+00:00')
+            self.assertEqual(results.latest_compatible(root, candidate, baseline='v4.2.0')[0], path)
+            self.assertEqual(results.latest_compatible(root, candidate, baseline='old')[0], path)
+            with self.assertRaises(ValueError):
+                results.latest_compatible(root, candidate)
+
     def test_selection_and_env(self):
         self.assertEqual([c.name for c in select_cases(['tight_loop'], [])], ['tight_loop'])
         self.assertEqual(len(select_cases(None, None)), 20)

@@ -1,4 +1,4 @@
-# line-profiler-benchmarks
+# line_profiler_benchmarks
 
 A standalone, versioned performance and regression suite for
 [pyutils/line_profiler](https://github.com/pyutils/line_profiler).
@@ -12,6 +12,18 @@ cases measure lifecycle and startup costs. These are **new** benchmark workloads
 not the author's original, unpublished harness.
 
 ## Quick start
+
+Clone the benchmark code and its pinned historical data snapshot:
+
+```bash
+git clone --recurse-submodules https://github.com/pyutils/line_profiler_benchmarks.git
+cd line_profiler_benchmarks
+```
+
+For an existing checkout use `git submodule update --init --recursive`.
+The data repository is always mounted at
+`submodules/line_profiler_benchmarks_data`; it is independent of the profiler
+source and benchmark implementation. No ordinary command needs its path.
 
 With Python 3.10+ and a released line_profiler:
 
@@ -98,10 +110,66 @@ Cython workloads are skipped explicitly when the fixture is unavailable or
 Cython line tracing is unsupported (Python 3.12). Native recursion and
 concurrent profiling correctness limitations are not masked.
 
+## Build a historical baseline across releases and Python versions
+
+Install the interpreters once (uv is preferred; the harness never silently
+changes or downloads a selected interpreter):
+
+```bash
+uv python install 3.10 3.11 3.12 3.13 3.14
+git -C ../line_profiler fetch --tags
+python -m lpbench historical --ref 958d4a8dfa242f6c1d601bade6d493f9f466a518 --plan-only
+python -m lpbench matrix
+python -m lpbench historical --resume
+```
+
+The default historical campaign chooses the newest stable patch tag in each
+major/minor series starting at 4.1.0, plus the current checked-out profiler
+HEAD. The extra explicit ref above captures the pre-PR #450 revision. Git tags
+are sorted numerically, not lexicographically. The planner freezes the full
+commit hashes, exact interpreters, host metadata, workloads and build pins in
+`results/historical/plan.json`. It selects Python minors listed in each
+release's classifiers; an unlisted pair is a gap, **not** proof it cannot run.
+The initial 4.1+ scope is intentional: earlier releases may require older
+Cython/setuptools or additional build dependencies. Choose another `--plan`
+when changing selection or toolchain; use `--since`, `--through`, `--all-releases`,
+`--no-head`, `--python`, and `--allow-undeclared-python` to control selection.
+
+`historical` measures the complete suite by default, builds from the exact Git
+source revision, and records raw measurements and a portable campaign manifest
+in the data submodule. Each cell has its own build environment and local log.
+A failed build does not abort the remaining cells. A measurement with a failed
+correctness oracle is preserved, not credited as fast. The command exits
+nonzero if any selected cell fails. Completed cells are never rerun on resume;
+use `--resume --retry-failed` to retry cells that produced no measurement after
+fixing an environmental problem. A new plan is needed to change pinned
+settings. Run only one writer per plan. For an inexpensive smoke plan:
+
+```bash
+python -m lpbench historical --python 3.13 --since 4.2.0 --through 4.2.0 \
+    --case tight_loop --case generators --no-cython \
+    --scale 0.01 --samples 3 --warmups 1 --no-record-history \
+    --plan results/historical-smoke/plan.json
+```
+
+Inspect ratios, raw runtimes or added time; L/M indicate the actual legacy or
+monitoring backend, even when the requested backend was auto:
+
+```bash
+python -m lpbench matrix --case tight_loop --case many_calls
+python -m lpbench matrix --case tight_loop --metric added
+python -m lpbench matrix --all-cases --csv results/historical.csv
+python -m lpbench campaigns
+```
+
+Use `matrix --campaign <full-id-from-campaigns>` to read a published manifest
+without the original local plan. Cross-Python and cross-backend comparisons are
+**descriptive**, not regression gates. See [historical campaigns](docs/historical-campaigns.md).
+
 ## Keep history and detect regressions
 
 ```bash
-# Append immutable, raw JSON to the repository's tracked history.
+# Append immutable, raw JSON to the data submodule.
 python -m lpbench record results/current.json
 python -m lpbench history
 python -m lpbench trend tight_loop
@@ -111,6 +179,8 @@ python -m lpbench compare BASELINE.json CANDIDATE.json --fail-on-regression
 
 # Against the latest earlier compatible record for a different revision.
 python -m lpbench regress results/current.json --fail-on-regression
+# Explicit historical reference (full run ID, commit SHA, or recorded ref label):
+python -m lpbench regress results/current.json --baseline BASELINE_RUN_ID --fail-on-regression
 ```
 
 `run` returns 1 if a workload errors or hit counts disagree, but still writes a
@@ -118,13 +188,23 @@ record. `compare --fail-on-regression` returns 1 for regressions, correctness
 regressions, or incomplete comparisons; invalid input/incompatible runs return 2.
 An `investigate` result means raw and normalized timing disagree or only one
 metric exceeds the noise threshold. It is not a pass or a proven regression.
-Use a pinned known-good baseline for release acceptance (latest historical
-comparisons can miss slow cumulative degradation). Commit measured JSON files,
-not generated temporary environments or binaries:
+Use a pinned known-good baseline for release acceptance (latest measurements
+can miss slow cumulative degradation or select a backfilled older release).
+The history lookup orders by measurement time, not release ancestry. Prefer
+an exact run ID for gating. Commit measured JSON files and campaign manifests,
+not generated temporary environments or binaries. Review records before pushing
+publicly. If the data checkout is detached, `HEAD:main` explicitly pushes its
+commit; the push fails rather than overwriting divergent remote history:
 
 ```bash
-git add history/runs
-git commit -m "Record line_profiler benchmark campaign"
+git -C submodules/line_profiler_benchmarks_data add runs/
+# For a historical campaign also add its manifest directory:
+# git -C submodules/line_profiler_benchmarks_data add campaigns/
+git -C submodules/line_profiler_benchmarks_data commit -m "Record line_profiler benchmark campaign"
+git -C submodules/line_profiler_benchmarks_data push origin HEAD:main
+git add submodules/line_profiler_benchmarks_data
+git commit -m "Update benchmark data snapshot"
+git push
 ```
 
 ## Measurement model
@@ -157,7 +237,21 @@ records that choice. Never mix aggregate PR claims, different machines, or
 incompatible workload definitions to compute a regression. `--allow-incompatible`
 prints exploratory comparisons but cannot pass a gated comparison.
 
-See [architecture](docs/architecture.md), [history](history/README.md),
+See [architecture](docs/architecture.md), [data repository](https://github.com/pyutils/line_profiler_benchmarks_data),
 [measurement protocol](docs/measurement-protocol.md), and
 [initial validation](docs/initial-validation.md). The original author-reported
-PR #450 aggregate numbers are preserved separately in `history/reported`.
+PR #450 aggregate numbers are preserved separately in `submodules/line_profiler_benchmarks_data/reported`.
+
+## Aggregate historical results and publish plots
+
+```bash
+python -m lpbench rollup  # latest archived campaign, local output
+python -m lpbench rollup --publish  # generated report in data submodule
+```
+
+Reports contain fixed-cohort geometric means, family rollups, coverage,
+matched baseline-relative speedups, CSV/JSON and dependency-free SVG plots.
+Pass `--campaign ID` and `--baseline REF` to pin the inputs. Missing or failed
+cases suppress their cohort's aggregate instead of changing the denominator.
+Review generated files before committing them to the data repository; `--publish`
+only writes files locally. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).

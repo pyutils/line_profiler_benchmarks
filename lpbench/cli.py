@@ -22,14 +22,27 @@ from . import results
 from .workloads import CASES
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_HISTORY = Path('history/runs')
+DATA_ROOT = ROOT / 'submodules' / 'line_profiler_benchmarks_data'
+DEFAULT_HISTORY = DATA_ROOT / 'runs'
+
+
+def checked_history(path):
+    path = Path(path).resolve()
+    if path == DEFAULT_HISTORY.resolve() and not (DATA_ROOT / '.git').exists():
+        raise ValueError('benchmark data submodule is not initialized; run '
+                         'git submodule update --init --recursive from the checkout')
+    return path
 
 
 def suite_id():
     digest = hashlib.sha256()
-    for name in ('workloads.py', 'worker.py'):
+    for name in ('lpbench/workloads.py', 'lpbench/worker.py', 'lpbench/compat.py',
+                 'cython_fixture/lpbench_cython/kernels.pyx',
+                 'cython_fixture/setup.py', 'cython_fixture/pyproject.toml'):
+        path = ROOT / name
         digest.update(name.encode())
-        digest.update(Path(__file__).with_name(name).read_bytes())
+        # Non-editable wheel installations may not ship the fixture sources.
+        digest.update(path.read_bytes() if path.is_file() else b'<not shipped>')
     return digest.hexdigest()
 
 
@@ -94,18 +107,25 @@ def run(args):
     # Ask the selected environment which backend is actually active, rather than
     # importing the profiler with the parent process's arbitrary environment.
     probe = command([sys.executable, '-c',
-                     'import json, importlib.metadata as m; from line_profiler import _diagnostics as d; '
-                     'print(json.dumps({"version": m.version("line-profiler"), "backend": "legacy" if d.USE_LEGACY_TRACE else "monitoring"}))'],
+                     'import json; from lpbench.compat import capabilities; '
+                     'print(json.dumps(capabilities()))'],
                     env=env, capture_output=True)
     target = json.loads(probe.stdout)
     if args.backend != 'auto' and target['backend'] != args.backend:
         raise ValueError(f'requested backend {args.backend} not selected by installed profiler')
+    if args.wrap == 'on' and not target['wrap_supported']:
+        raise ValueError('installed line_profiler does not support wrap_trace')
     target['revision'] = args.revision or f'release:{target["version"]}'
     # A revision supplied by the caller is an assertion; campaign resolves it
     # and builds that exact tree. Direct runs are not falsely labeled verified.
     target['provenance'] = 'built-from-git' if args.built_from_git else 'caller-supplied' if args.revision else 'installed-version'
     if args.build_toolchain:
         target['build_toolchain'] = json.loads(args.build_toolchain)
+    if args.target_metadata:
+        metadata = json.loads(args.target_metadata)
+        if set(metadata) - {'ref', 'commit_date', 'campaign_id', 'fixture_build'}:
+            raise ValueError('unexpected campaign metadata field')
+        target.update(metadata)
     now = datetime.now(timezone.utc)
     data = {'schema_version': results.SCHEMA, 'kind': 'measurement', 'run_id': uuid.uuid4().hex,
             'timestamp_utc': now.isoformat(), 'suite_id': suite_id(), 'suite_version': __version__,
@@ -196,7 +216,7 @@ def campaign(args):
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     if args.record_history:
-        args.record_history = args.record_history.resolve()
+        args.record_history = checked_history(args.record_history)
     benchmark_root = ROOT
     if not (benchmark_root / 'pyproject.toml').exists():
         raise ValueError('campaign must be run from a checkout of the benchmark repository')
@@ -221,11 +241,18 @@ def campaign(args):
                     # letting isolated builds pick different dependency versions.
                     command([*install, args.cython_version, args.setuptools_version, args.wheel_version], env=env)
                     command([*install, '--no-build-isolation', str(tree)], env=env)
+                    fixture_build = 'not-requested'
                     if args.with_cython:
                         fixture = tmp / 'cython_fixture'
                         shutil.copytree(benchmark_root / 'cython_fixture', fixture,
                                         ignore=shutil.ignore_patterns('build', '*.egg-info', '*.c', '*.so', '*.pyd', '__pycache__'))
-                        command([*install, '--no-build-isolation', str(fixture)], env=env)
+                        try:
+                            command([*install, '--no-build-isolation', str(fixture)], env=env)
+                            fixture_build = 'installed'
+                        except subprocess.CalledProcessError:
+                            fixture_build = 'failed'
+                            any_bad = True
+                            print('Cython fixture build failed; continuing with Python cases', flush=True)
                     toolchain = command([py, '-c', 'import json, importlib.metadata as m; print(json.dumps({k:m.version(k) for k in ("Cython","setuptools","wheel")}))'], env=env, capture_output=True).stdout.strip()
                     for backend in args.backend:
                         for wrap in args.wrap:
@@ -233,6 +260,10 @@ def campaign(args):
                                 filename = f'{revision[:12]}-{Path(exe).name}-{backend}-{wrap}-{tsc}-{uuid.uuid4().hex[:8]}.json'
                                 destination = out / filename
                                 cmd = [py, '-m', 'lpbench', 'run', '--revision', revision, '--built-from-git', '--build-toolchain', toolchain,
+                                       '--target-metadata', json.dumps({'ref': args.campaign_label or ref,
+                                            'commit_date': git(repo, 'show', '-s', '--format=%cI', revision),
+                                            'fixture_build': fixture_build,
+                                            **({'campaign_id': args.campaign_id} if args.campaign_id else {})}),
                                        '--machine', args.machine, '--backend', backend, '--wrap', wrap, '--tsc', tsc,
                                        '--samples', str(args.samples), '--warmups', str(args.warmups), '--scale', str(args.scale),
                                        '--timeout', str(args.timeout), '--output', str(destination)]
@@ -281,6 +312,7 @@ def main(argv=None):
     p.add_argument('--output', type=Path, default=Path('results/run.json'))
     p.add_argument('--built-from-git', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--build-toolchain', help=argparse.SUPPRESS)
+    p.add_argument('--target-metadata', help=argparse.SUPPRESS)
     p = sub.add_parser('campaign', help='build and compare git revisions in separate environments')
     common(p, matrix=True)
     p.add_argument('--repo', type=Path, default=Path('../line_profiler'))
@@ -295,6 +327,8 @@ def main(argv=None):
     p.add_argument('--output-dir', type=Path, default=Path('results'))
     p.add_argument('--record-history', type=Path, nargs='?', const=DEFAULT_HISTORY)
     p.add_argument('--threshold', type=float, default=.10)
+    p.add_argument('--campaign-label', help=argparse.SUPPRESS)
+    p.add_argument('--campaign-id', help=argparse.SUPPRESS)
     p = sub.add_parser('compare', help='compare two raw measurement JSON files')
     p.add_argument('baseline', type=Path)
     p.add_argument('candidate', type=Path)
@@ -311,6 +345,7 @@ def main(argv=None):
     p.add_argument('--machine')
     p = sub.add_parser('regress', help='compare against the latest earlier compatible historical run')
     p.add_argument('candidate', type=Path)
+    p.add_argument('--baseline', help='exact historical run ID, revision SHA, or ref label; otherwise latest measured compatible run')
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--threshold', type=float, default=.10)
     p.add_argument('--fail-on-regression', action='store_true')
@@ -318,8 +353,17 @@ def main(argv=None):
     p.add_argument('case', choices=CASES)
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--machine')
+    from . import historical, rollup
+    historical.add_parsers(sub, common)
+    rollup.add_parser(sub)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'rollup':
+            return rollup.dispatch(args)
+        if args.command in ('historical', 'matrix', 'campaigns'):
+            return historical.dispatch(args)
+        if hasattr(args, 'history'):
+            args.history = checked_history(args.history)
         if args.command == 'list':
             for c in CASES.values():
                 print(f'{c.name:22} {c.family:10} {c.description}' + (' [optional fixture]' if c.optional else ''))
@@ -349,14 +393,15 @@ def main(argv=None):
                                    args.threshold, args.allow_incompatible, args.fail_on_regression)
         elif args.command == 'regress':
             candidate = results.read_run(args.candidate)
-            path, baseline = results.latest_compatible(args.history, candidate)
+            path, baseline = results.latest_compatible(args.history, candidate, baseline=args.baseline)
             print(f'Baseline: {path}')
             return show_comparison(baseline, candidate, args.threshold, False, args.fail_on_regression)
         elif args.command in ('history', 'trend'):
             runs = [(p, r) for p, r in results.historical(args.history) if not args.machine or r['machine'] == args.machine]
             if args.command == 'history':
                 for p, r in runs:
-                    print(f'{r["timestamp_utc"]} {r["machine"]} {r["target"]["revision"][:12]} '
+                    target = r['target']
+                    print(f'{r["timestamp_utc"]} {r["machine"]} {target.get("ref", target["revision"][:12])} '
                           f'{r["config"]["backend"]} wrap={r["config"]["wrap"]} tsc={r["config"]["tsc"]} '
                           f'{sum(c["status"] == "ok" for c in r["cases"])}/{len(r["cases"])} ok {p}')
             else:
@@ -364,7 +409,8 @@ def main(argv=None):
                 for path, r in runs:
                     c = next((c for c in r['cases'] if c['name'] == args.case), None)
                     if c:
-                        key = json.dumps([r['suite_id'], r['machine'], r['environment'], r['config']], sort_keys=True)
+                        key = json.dumps([r['suite_id'], r['machine'], r['environment'], r['config'],
+                                      r['target'].get('build_toolchain')], sort_keys=True)
                         groups.setdefault(key, []).append((r, c))
                 for group in groups.values():
                     r = group[0][0]

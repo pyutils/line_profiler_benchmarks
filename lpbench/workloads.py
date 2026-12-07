@@ -155,7 +155,7 @@ def hit_lineno(fn):
 
 
 def prepare(case, n, enabled, wrap):
-    from line_profiler import LineProfiler
+    from .compat import make_profiler
 
     name = case.name
     if name in ('import_time', 'first_profiler'):
@@ -164,7 +164,7 @@ def prepare(case, n, enabled, wrap):
         return Prepared(lambda: subprocess.run([sys.executable, '-c', code], check=True,
                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE), [], None)
 
-    prof = LineProfiler(wrap_trace=wrap)
+    prof = make_profiler(wrap)
     expected = []
     if name == 'tight_loop':
         expected, run = [(tight, n)], lambda: tight(n)
