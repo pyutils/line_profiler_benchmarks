@@ -163,6 +163,33 @@ def show_comparison(a, b, threshold, allow_incompatible, fail):
     return int(fail and (bool(mismatches) or not comparable or any(r['verdict'] in bad for r in rows)))
 
 
+def campaign_environment(exe, venv, installer, env):
+    """Create an isolated environment and return its Python and install command.
+
+    uv can create and populate environments without ensurepip, including with
+    uv-managed interpreters. The pip fallback is for systems without uv.
+    Neither installer should infer the target from an active shell venv.
+    """
+    uv = shutil.which('uv') if installer != 'pip' else None
+    if installer == 'uv' and uv is None:
+        raise ValueError('--installer uv requires uv on PATH')
+    py = str(venv / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'))
+    if uv:
+        print(f'Creating campaign environment with uv ({exe})', flush=True)
+        command([uv, 'venv', '--python', exe, '--no-python-downloads', str(venv)], env=env)
+        install = [uv, 'pip', 'install', '--python', py, '--no-python-downloads']
+    else:
+        print(f'Creating campaign environment with venv/pip ({exe})', flush=True)
+        try:
+            command([exe, '-m', 'venv', str(venv)], env=env)
+        except subprocess.CalledProcessError as exc:
+            raise RuntimeError(
+                'venv creation failed; the selected Python needs working ensurepip '
+                'or install uv and rerun with --installer uv') from exc
+        install = [py, '-m', 'pip', 'install']
+    return py, install
+
+
 def campaign(args):
     """Build user-selected revisions in fresh venvs and preserve each run."""
     repo = args.repo.resolve()
@@ -186,19 +213,19 @@ def campaign(args):
                 # Do not mutate the user's existing checkout or run its hooks.
                 git(repo, '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', str(tree), revision)
                 try:
-                    command([exe, '-m', 'venv', str(venv)])
-                    py = str(venv / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'))
                     env = os.environ.copy()
-                    env.pop('PYTHONPATH', None)
+                    for name in ('PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV', 'CONDA_PREFIX'):
+                        env.pop(name, None)
+                    py, install = campaign_environment(exe, venv, args.installer, env)
                     # Use a shared explicit build toolchain for each revision, rather than
                     # letting isolated builds pick different dependency versions.
-                    command([py, '-m', 'pip', 'install', args.cython_version, args.setuptools_version, args.wheel_version], env=env)
-                    command([py, '-m', 'pip', 'install', '--no-build-isolation', str(tree)], env=env)
+                    command([*install, args.cython_version, args.setuptools_version, args.wheel_version], env=env)
+                    command([*install, '--no-build-isolation', str(tree)], env=env)
                     if args.with_cython:
                         fixture = tmp / 'cython_fixture'
                         shutil.copytree(benchmark_root / 'cython_fixture', fixture,
                                         ignore=shutil.ignore_patterns('build', '*.egg-info', '*.c', '*.so', '*.pyd', '__pycache__'))
-                        command([py, '-m', 'pip', 'install', '--no-build-isolation', str(fixture)], env=env)
+                        command([*install, '--no-build-isolation', str(fixture)], env=env)
                     toolchain = command([py, '-c', 'import json, importlib.metadata as m; print(json.dumps({k:m.version(k) for k in ("Cython","setuptools","wheel")}))'], env=env, capture_output=True).stdout.strip()
                     for backend in args.backend:
                         for wrap in args.wrap:
@@ -260,6 +287,8 @@ def main(argv=None):
     p.add_argument('--ref', action='append', required=True, help='repeat; first ref is the comparison baseline')
     p.add_argument('--python', action='append', help='repeat to benchmark multiple Python interpreters')
     p.add_argument('--with-cython', action='store_true')
+    p.add_argument('--installer', choices=['auto', 'uv', 'pip'], default='auto',
+                   help='environment installer (auto: use uv if available, else venv/pip)')
     p.add_argument('--cython-version', default='Cython==3.2.4')
     p.add_argument('--setuptools-version', default='setuptools==82.0.1')
     p.add_argument('--wheel-version', default='wheel==0.46.3')

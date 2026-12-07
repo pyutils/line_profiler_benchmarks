@@ -53,8 +53,12 @@ python -m lpbench campaign \
     --record-history
 ```
 
-Campaigns install build and runtime dependencies using pip, so they need package
-index access (or a configured local wheelhouse). Use trusted revisions: building
+Campaigns automatically use `uv` (if on PATH) to create and populate each
+environment without requiring `ensurepip`. Otherwise they use `venv` and pip.
+Both installers target the exact requested Python and isolated environment.
+Use `--installer uv` or `--installer pip` to select explicitly. The pip path
+requires working `ensurepip`. Campaigns need package index access (or a
+configured local wheelhouse). Use trusted revisions: building
 and executing Python extensions executes the selected source. A local compiler
 and the selected interpreter's development headers are required. Toolchain
 versions are pinned by default and can be overridden (`--cython-version`,
