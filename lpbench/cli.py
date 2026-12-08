@@ -353,11 +353,14 @@ def main(argv=None):
     p.add_argument('case', choices=CASES)
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--machine')
-    from . import historical, rollup
+    from . import historical, rollup, cross_machine
     historical.add_parsers(sub, common)
     rollup.add_parser(sub)
+    cross_machine.add_parser(sub)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'compare-machines':
+            return cross_machine.dispatch(args)
         if args.command == 'rollup':
             return rollup.dispatch(args)
         if args.command in ('historical', 'matrix', 'campaigns'):

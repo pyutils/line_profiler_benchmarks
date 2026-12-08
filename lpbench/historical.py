@@ -143,10 +143,15 @@ def plan_campaign(args):
     tags = git(repo, 'tag', '--list').splitlines()
     from . import docker_history
     since = args.since or ('3.0.0' if args.docker else '4.1.0')
-    refs = [(r, 'release') for r in release_tags(tags, since, args.through, args.all_releases)]
-    refs.extend((r, 'revision') for r in args.ref or [])
-    if not args.no_head:
-        refs.append(('HEAD', 'revision'))
+    if args.refs_only:
+        if not args.ref or args.since or args.through or args.all_releases:
+            raise ValueError('--refs-only requires --ref and excludes release selection options')
+        refs = [(r, 'revision') for r in args.ref]
+    else:
+        refs = [(r, 'release') for r in release_tags(tags, since, args.through, args.all_releases)]
+        refs.extend((r, 'revision') for r in args.ref or [])
+        if not args.no_head:
+            refs.append(('HEAD', 'revision'))
     targets = []
     for ref, kind in refs:
         target = target_info(repo, ref, kind)
@@ -477,6 +482,7 @@ def add_parsers(sub, common):
     p.add_argument('--through', help='newest selected stable release')
     p.add_argument('--all-releases', action='store_true', help='include every patch release, not just latest per minor')
     p.add_argument('--ref', action='append', help='additional exact revision or tag')
+    p.add_argument('--refs-only', action='store_true', help='select exactly the repeated --ref values; no release tags or implicit HEAD')
     p.add_argument('--no-head', action='store_true', help='exclude current target HEAD')
     p.add_argument('--python', action='append', help='native: version selector/executable (3.10-3.14); Docker: minor (3.6-3.14)')
     p.add_argument('--allow-undeclared-python', action='store_true', help='attempt pairs outside target classifiers')

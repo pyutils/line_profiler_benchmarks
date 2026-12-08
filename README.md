@@ -11,6 +11,26 @@ The initial 17 hot-path scenarios are inspired by PR #450; three additional
 cases measure lifecycle and startup costs. These are **new** benchmark workloads,
 not the author's original, unpublished harness.
 
+<!-- lpbench:overview:begin -->
+
+## Historical profiling performance
+
+![Historical tight-loop overhead](docs/figures/historical-tight-loop.svg)
+
+Additional nanoseconds per loop iteration, subtracting the unprofiled control. Lower is better. Open markers denote legacy tracing; filled markers denote monitoring. Missing measurements are not interpolated.
+
+![Historical aggregate slowdown](docs/figures/historical-slowdown.svg)
+
+Geometric mean of median paired runtime ratios over the fixed cohort: `tight_loop`, `many_calls`, `calls_unprofiled`.
+
+Machine: `toothbrush`. Campaign: `50bfc28b99014236ae9c593734953532`. Policy: `auto / off / auto`.
+
+Manifest SHA-256: `56d7056e321fceb4028b0518664f7dd42d7f160e801555c25d08bf13059fe3cd`.
+
+[Full report, workload plots, and data](https://github.com/pyutils/line_profiler_benchmarks_data/tree/main/reports/50bfc28b99014236ae9c593734953532). Historical measurements are descriptive, not controlled cross-version regression gates. Regenerate with `python -m lpbench rollup --all --publish --update-readme`.
+
+<!-- lpbench:overview:end -->
+
 ## Quick start
 
 Clone the benchmark code and its pinned historical data snapshot:
@@ -246,15 +266,62 @@ PR #450 aggregate numbers are preserved separately in `submodules/line_profiler_
 
 ```bash
 python -m lpbench rollup  # latest archived campaign, local output
-python -m lpbench rollup --publish  # generated report in data submodule
+python -m lpbench rollup --publish  # latest report in data submodule
+python -m lpbench rollup --all --publish --update-readme  # all reports and overview figures
 ```
 
 Reports contain fixed-cohort geometric means, family rollups, coverage,
-matched baseline-relative speedups, CSV/JSON and dependency-free SVG plots.
+matched baseline-relative speedups, CSV/JSON, aggregate SVG plots, and individual
+workload slowdown and added-nanoseconds-per-unit plots. `--all` keeps campaigns
+separate; `--update-readme` refreshes the generated overview section and copies
+its figures into `docs/figures/` so GitHub can render them from this repository.
+It also refreshes the data repository report index. By default the overview
+chooses the broadest valid tight-loop matrix under the default tracing policy;
+use `--readme-campaign ID` to pin a different source. No benchmark execution,
+Git commit, or push is performed by rollup.
 Pass `--campaign ID` and `--baseline REF` to pin the inputs. Missing or failed
 cases suppress their cohort's aggregate instead of changing the denominator.
 Review generated files before committing them to the data repository; `--publish`
-only writes files locally. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).
+only writes files locally. Commit and push the data submodule first, then commit
+its updated pointer, `README.md`, and `docs/figures/` in the parent. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).
+
+## Contributor measurements and cross-machine comparisons
+
+Run an exact pair of revisions with the three long-lived reference workloads.
+For example, the following reproduces the native Python 3.13.13 cohort in the
+existing toothbrush campaign. From this repository, with a sibling
+`line_profiler` clone:
+
+```bash
+uv python install 3.13.13
+python -m lpbench historical --refs-only \
+    --ref 958d4a8dfa242f6c1d601bade6d493f9f466a518 \
+    --ref 7f9e6a1e1325e4450ffdedeb10cb2afb5f5aade0 \
+    --python 3.13.13 --no-cython \
+    --case tight_loop --case many_calls --case calls_unprofiled \
+    --plan results/contributor/plan.json
+```
+
+Use a stable, unique, shareable `--machine` label (default: hostname). For a
+Docker reference comparison, use `--docker --python 3.13` with the archived
+base-image digest (`--docker-image 3.13=python@sha256:...`). Docker results are
+Linux-container results, not native macOS/Windows measurements. Do not mix the
+native and Docker suite fingerprints. See [contributor protocol](docs/contributors.md)
+for the exact Docker image and data submission workflow.
+
+Once contributor campaigns have been merged into the data archive:
+
+```bash
+python -m lpbench compare-machines \
+    --baseline 958d4a8dfa242f6c1d601bade6d493f9f466a518 \
+    --candidate 7f9e6a1e1325e4450ffdedeb10cb2afb5f5aade0 --publish
+python -m lpbench rollup --all --publish --update-readme
+```
+
+This aggregates matched relative speedups, not raw elapsed times. The report
+preserves platform strata, each machine's result, and the number of contributing
+machines. A single-machine group is not a multi-machine result. Strict regression
+gates still require a compatible individual environment.
 
 ## Long-range historical reference suite (Python 3.6+)
 

@@ -73,6 +73,15 @@ class HistoricalTests(unittest.TestCase):
         self.assertTrue(all(len(t['revision']) == 40 for t in plan['targets']))
         self.assertEqual(plan['config']['cases'], ['tight_loop'])
 
+    def test_refs_only_campaign(self):
+        with patch('lpbench.historical.resolve_python', side_effect=self.python_info.__getitem__), redirect_stdout(StringIO()):
+            code = cli.main(['historical', '--repo', str(self.repo), '--python', '3.10',
+                             '--plan', str(self.plan_path), '--plan-only', '--refs-only',
+                             '--ref', 'v4.1.2', '--ref', 'v5.0.2', '--no-record-history',
+                             '--no-cython', '--case', 'tight_loop'])
+        self.assertEqual(code, 0)
+        self.assertEqual([t['ref'] for t in historical.load_plan(self.plan_path)['targets']], ['v4.1.2', 'v5.0.2'])
+
     def test_resume_failure_and_archive(self):
         plan = self.create_plan()
         first = plan['cells'][0]

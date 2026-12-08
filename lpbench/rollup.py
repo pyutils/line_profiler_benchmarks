@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 from statistics import mean
 
+
 from . import historical, results
 
 REPORT_SCHEMA = 1
@@ -22,7 +23,7 @@ CORE = ('tight_loop', 'many_calls', 'calls_unprofiled', 'recursive',
         'shallow_after_deep', 'generators', 'hot_decorated', 'wrap_both',
         'async_calls', 'async_tasks')
 COLORS = ('#1463a3', '#c14819', '#21805e', '#8457a5', '#a37c0b',
-          '#147d90', '#b54173', '#454545')
+          '#147d90', '#b54173', '#454545', '#6b7c25', '#8b5b43')
 
 
 def geomean(values):
@@ -203,6 +204,7 @@ def collect(plan, path, history, requested=None, baseline=None):
             'manifest_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
             'suite_id': plan['suite_id'], 'machine': plan['machine'],
             'config': plan['config'], 'cohorts': cohorts, 'primary_cohort': next(iter(cohorts)),
+            'inconsistent_cases': sorted(inconsistent),
             'baseline': baseline or 'first complete target in each Python/policy/cohort',
             'cell_counts': dict(Counter(c['status'] for c in plan['cells'])),
             'case_counts': dict(Counter(c['status'] for c in cases if c['cell_status'] == 'measured')),
@@ -221,38 +223,72 @@ def write_csv(path, rows):
                              for k, v in row.items()})
 
 
-def plot_svg(report, pol, field, path):
-    """Dependency-free, accessible vector chart; gaps are not interpolated."""
-    rows = [r for r in report['rows'] if r['cohort'] == report['primary_cohort'] and
-            (r['requested_backend'], r['wrap'], r['tsc']) == pol]
+PLOT_FIELDS = {
+    'geomean_ratio': ('Profiled / unprofiled runtime', '×', True),
+    'profiled_speedup': ('Profiled runtime speedup vs baseline', '×', True),
+    'ratio': ('Profiled / unprofiled runtime', '×', True),
+    'added_ns_per_unit': ('Additional profiling time per workload unit', ' ns', False),
+}
+
+
+def plot_svg(report, pol, field, path, case=None):
+    """Accessible SVG, with gaps for missing or incomparable measurements."""
+    title, unit, logscale = PLOT_FIELDS[field]
+    if case is None:
+        rows = [r for r in report['rows'] if r['cohort'] == report['primary_cohort']]
+    else:
+        title = case + ': ' + title
+        rows = [r for r in report['cases'] if r['case'] == case and r['status'] == 'ok'
+                and case not in report.get('inconsistent_cases', [])]
+    rows = [r for r in rows if (r['requested_backend'], r['wrap'], r['tsc']) == pol]
     by = {(r['target_index'], r['python_index']): r for r in rows}
     values = [r[field] for r in rows if r.get(field) is not None]
     if not values:
         path.unlink(missing_ok=True)
         return False
-    title = 'Profiled / unprofiled runtime' if field == 'geomean_ratio' else 'Profiled runtime speedup vs baseline'
-    lower = min([1.0, *values]); upper = max([1.0, *values])
-    if upper / lower < 1.3:
-        lower /= 1.2; upper *= 1.2
-    low, high = math.log(lower) - .06, math.log(upper) + .06
+    if logscale:
+        lower = min([1.0, *values]); upper = max([1.0, *values])
+        if upper / lower < 1.3:
+            lower /= 1.2; upper *= 1.2
+        low, high = math.log(lower) - .06, math.log(upper) + .06
+        ticks = sorted({v * 10.0**i for i in range(math.floor(low/math.log(10))-1, math.ceil(high/math.log(10))+1) for v in (1,2,5) if low <= math.log(v * 10.0**i) <= high})
+        transform = math.log
+    else:
+        # Added time is signed: do not suppress negative, noisy observations.
+        # Use linear axes with a zero reference and readable tick spacing.
+        lower, upper = min(0.0, *values), max(0.0, *values)
+        raw_step = max((upper-lower)/5, 1e-9)
+        magnitude = 10**math.floor(math.log10(raw_step))
+        step = next(x*magnitude for x in (1,2,5,10) if x*magnitude >= raw_step)
+        lo_i, hi_i = math.floor(lower/step), math.ceil(upper/step)
+        if hi_i == lo_i:
+            hi_i += 1
+        low, high = (lo_i-.12)*step, (hi_i+.12)*step
+        ticks = [i*step for i in range(lo_i,hi_i+1)]
+        transform = lambda v: v
     targets, pythons = report['targets'], report['pythons']
-    width, height = max(900, 130 * len(targets) + 180), 500 + 20 * math.ceil(len(pythons) / 5)
-    left, right, top, bottom = 84, width - 40, 92, 382
+    width = max(1020, 130 * len(targets) + 180)
+    height = 500 + 20 * math.ceil(len(pythons) / 5)
+    left, right, top, bottom = 104, width - 72, 92, 382
     x = lambda i: left + (right-left) * (i / (len(targets)-1) if len(targets)>1 else .5)
-    y = lambda v: bottom - (bottom-top)*(math.log(v)-low)/(high-low)
+    y = lambda v: bottom - (bottom-top)*(transform(v)-low)/(high-low)
     esc = lambda s: html.escape(str(s), quote=True)
+    direction = 'higher is better' if field == 'profiled_speedup' else 'lower is better'
+    cohort = 'one workload' if case else f'{len(report["cohorts"][report["primary_cohort"]])} fixed cases'
+    method = ('Baseline: ' + report['baseline'] if field == 'profiled_speedup' else
+              'Median paired (profiled − control) / workload units' if field == 'added_ns_per_unit' else
+              'Median paired ratio' if case else 'Geometric mean of median paired ratios')
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
-             f'<title id="title">{esc(title)}</title><desc id="desc">Fixed cohort geometric mean; missing values omitted. Open circles legacy, filled circles monitoring.</desc>',
+             f'<title id="title">{esc(title)}</title><desc id="desc">{esc(method)}; missing values omitted. Open circles legacy, filled circles monitoring.</desc>',
              f'<rect width="{width}" height="{height}" fill="#fff"/>',
              '<g font-family="system-ui, sans-serif" fill="#1d2939">',
              f'<text x="{left}" y="30" font-size="23" font-weight="600">{esc(title)}</text>',
-             f'<text x="{left}" y="53" font-size="13">{esc(report["machine"])} | {len(report["cohorts"][report["primary_cohort"]])} fixed cases | {esc(" / ".join(pol))} | {"lower is better" if field=="geomean_ratio" else "higher is better"}</text>',
-             f'<text x="{left}" y="71" font-size="12" fill="#536273">{"Geometric mean of median paired ratios" if field=="geomean_ratio" else esc("Baseline: " + report["baseline"])} · log scale</text>']
-    ticks = sorted({v * 10.0**i for i in range(math.floor(low/math.log(10))-1, math.ceil(high/math.log(10))+1) for v in (1,2,5) if low <= math.log(v * 10.0**i) <= high})
+             f'<text x="{left}" y="53" font-size="13">{esc(report["machine"])} | {cohort} | {esc(" / ".join(pol))} | {direction}</text>',
+             f'<text x="{left}" y="71" font-size="12" fill="#536273">{esc(method)} · {"log" if logscale else "linear"} scale</text>']
     for tick in ticks:
         pos = y(tick)
         parts.append(f'<path d="M{left} {pos:.2f}H{right}" stroke="#dbe1e8" stroke-width="1"/>')
-        parts.append(f'<text x="{left-10}" y="{pos+4:.2f}" font-size="12" text-anchor="end">{tick:g}×</text>')
+        parts.append(f'<text x="{left-10}" y="{pos+4:.2f}" font-size="12" text-anchor="end">{tick:g}{unit}</text>')
     for i, t in enumerate(targets):
         parts.append(f'<text x="{x(i):.2f}" y="{bottom+23}" text-anchor="middle" font-size="12">{esc(label(t))}</text>')
         parts.append(f'<text x="{x(i):.2f}" y="{bottom+40}" text-anchor="middle" font-size="10" fill="#536273">{esc(t["commit_date"][:10])}</text>')
@@ -269,18 +305,27 @@ def plot_svg(report, pol, field, path):
             if previous:
                 parts.append(f'<path d="M{previous[0]:.2f} {previous[1]:.2f}L{px:.2f} {yy:.2f}" stroke="{color}" stroke-width="2.3" fill="none"/>')
             fill = '#fff' if row['actual_backend'] == 'legacy' else color
-            parts.append(f'<circle cx="{px:.2f}" cy="{yy:.2f}" r="5" fill="{fill}" stroke="{color}" stroke-width="2"><title>{esc(label(t))} · Python {esc(py["python"])} · {esc(row["actual_backend"])} · {value:.3f}×</title></circle>')
+            parts.append(f'<circle cx="{px:.2f}" cy="{yy:.2f}" r="5" fill="{fill}" stroke="{color}" stroke-width="2"><title>{esc(label(t))} ({esc(t["revision"][:12])}) · Python {esc(py["python"])} · {esc(row["actual_backend"])} · {value:.3f}{unit}</title></circle>')
             previous = px, yy
-        lx, ly = left + (j%5)*150, 454 + (j//5)*20
+        lx, ly = left + (j%5)*170, 454 + (j//5)*20
         parts.append(f'<path d="M{lx} {ly-4}h24" stroke="{color}" stroke-width="3"/><text x="{lx+30}" y="{ly}" font-size="12">Python {esc(py["python"])}</text>')
     parts.append(f'<text x="{left}" y="{height-12}" font-size="12" fill="#536273">○ legacy    ● monitoring    |    No line across missing measurements</text></g></svg>')
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('\n'.join(parts)+'\n', encoding='utf8')
     return True
 
 
+def report_policies(report):
+    return list(dict.fromkeys((r['requested_backend'], r['wrap'], r['tsc']) for r in report['rows']))
+
+
+def policy_suffix(policies, pol):
+    return '' if len(policies) == 1 else '-' + str(policies.index(pol)+1)
+
+
 def write_report(report, output):
     output.mkdir(parents=True, exist_ok=True)
-    policies = list(dict.fromkeys((r['requested_backend'], r['wrap'], r['tsc']) for r in report['rows']))
+    policies = report_policies(report)
     files = []
     primary = report['primary_cohort']
     md = ['# Historical line_profiler performance', '',
@@ -294,8 +339,8 @@ def write_report(report, output):
           f'Primary cohort ({len(report["cohorts"][primary])} cases): ' + ', '.join(f'`{n}`' for n in report['cohorts'][primary]) + '.', '',
           '## Historical slowdown', '',
           'Geometric mean of per-case median paired profiled/control runtime ratios (lower is better). L = legacy, M = monitoring.', '']
-    for k, pol in enumerate(policies):
-        suffix = '' if len(policies)==1 else '-' + str(k+1)
+    for pol in policies:
+        suffix = policy_suffix(policies, pol)
         md.extend(['### ' + ' / '.join(pol), ''])
         for field, stem in [('geomean_ratio','slowdown'),('profiled_speedup','profiled-speedup')]:
             filename = stem + suffix + '.svg'
@@ -313,6 +358,26 @@ def write_report(report, output):
                     vals.append(f'{v:.2f}× ({"L" if r["actual_backend"]=="legacy" else "M"})' if v is not None else '—')
                 md.append('| '+label(t)+' | '+' | '.join(vals)+' |')
             md.append('')
+    md.extend(['## Individual workloads', '',
+               'Each plot uses only valid observations of the same workload definition. '
+               "Added time is the median paired difference divided by that workload's units; "
+               'negative values are retained. Units differ by workload.', ''])
+    for pol in policies:
+        suffix = policy_suffix(policies, pol)
+        md.extend(['### ' + ' / '.join(pol), '', '| Workload | Slowdown | Added ns / unit |', '|---|---|---|'])
+        for name in report['config']['cases']:
+            if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
+                raise ValueError(f'invalid workload name: {name!r}')
+            links = []
+            for field, stem in [('ratio', 'slowdown'), ('added_ns_per_unit', 'added-per-unit')]:
+                filename = f'cases/{name}-{stem}{suffix}.svg'
+                if plot_svg(report, pol, field, output/filename, case=name):
+                    files.append(filename)
+                    links.append(f'[plot]({filename})')
+                else:
+                    links.append('—')
+            md.append(f'| `{name}` | {links[0]} | {links[1]} |')
+        md.append('')
     md.extend(['Speedups use the geometric mean of matched baseline/current case medians (higher is better). Baseline: `'+report['baseline']+'`. Added-time speedup is blank if any matched case has nonpositive paired median overhead. An interpreter column is descriptive across release/backend changes; do not pool columns.', '',
                '## Download data', '', '[Cohort aggregates](rollup.csv) · [All case results and status](cases.csv) · [Structured report](summary.json)', '',
                'Raw measurement paths, run IDs, exact target commits, backend/timer and cohort membership are retained in these outputs. Regenerate from the archived manifest, rather than editing generated numbers. Failure diagnostics may contain local paths; inspect before publication.', ''])
@@ -329,6 +394,9 @@ def add_parser(sub):
     group = p.add_mutually_exclusive_group()
     group.add_argument('--campaign', help='archived campaign ID (default: latest archive)')
     group.add_argument('--plan', type=Path, help='local campaign plan')
+    group.add_argument('--all', action='store_true', help='regenerate every archived campaign separately')
+    p.add_argument('--update-readme', action='store_true', help='with --publish, refresh the benchmark repository overview and data index')
+    p.add_argument('--readme-campaign', help='explicit campaign ID for README figures (default: broadest valid tight-loop coverage)')
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--baseline', help='exact target ref or revision for relative speedups; default first complete target per Python/policy/cohort')
     p.add_argument('--case', action='append', help='repeat to override primary cohort; family rollups always included')
@@ -338,17 +406,47 @@ def add_parser(sub):
 
 
 def dispatch(args):
-    path, plan, history = resolve_manifest(args)
-    if not re.fullmatch(r'[0-9a-f]{32}', plan['id']):
-        raise ValueError('invalid campaign ID')
-    report = collect(plan, path, history, args.case, args.baseline)
-    output = (history.parent/'reports'/plan['id'] if args.publish else
-              args.output_dir or Path('results/rollup')/plan['id'])
-    files=write_report(report,output)
-    print(f'Campaign {plan["id"]}: {report["cell_counts"]}; cases: {report["case_counts"]}')
-    print(f'Primary cohort: {", ".join(report["cohorts"][report["primary_cohort"]])}')
-    for file in files:
-        print('Wrote',output/file)
+    from .cli import ROOT, DEFAULT_HISTORY, checked_history
+    from .publication import publish_overview
+
+    if args.update_readme and not args.publish:
+        raise ValueError('--update-readme requires --publish')
+    if args.readme_campaign and not args.update_readme:
+        raise ValueError('--readme-campaign requires --update-readme')
+    if args.update_readme and Path(args.history).resolve() != DEFAULT_HISTORY.resolve():
+        raise ValueError('--update-readme requires the standard data submodule')
+    if args.all:
+        history = checked_history(args.history)
+        manifests = [(p, historical.load_plan(p), history) for p in
+                     sorted((history.parent / 'campaigns').glob('*/manifest.json'))]
+        if not manifests:
+            raise ValueError('no archived campaigns; run historical first')
+    else:
+        manifests = [resolve_manifest(args)]
+    # Validate every report before writing any of them. A missing or corrupt
+    # run must not produce a partial publication.
+    reports = []
+    for path, plan, history in manifests:
+        if not re.fullmatch(r'[0-9a-f]{32}', plan['id']):
+            raise ValueError('invalid campaign ID')
+        if args.plan is None and path.parent.name != plan['id']:
+            raise ValueError('campaign manifest directory does not match its ID')
+        report = collect(plan, path, history, args.case, args.baseline)
+        output = (history.parent/'reports'/plan['id'] if args.publish else
+                  (args.output_dir or Path('results/rollup'))/plan['id'] if args.all else
+                  args.output_dir or Path('results/rollup')/plan['id'])
+        reports.append((report, output))
+    if args.update_readme:
+        # Select and validate the figure source before writing any reports.
+        from .publication import choose_overview
+        headline = choose_overview(reports, args.readme_campaign)
+    for report, output in reports:
+        files = write_report(report, output)
+        print(f'Campaign {report["campaign_id"]}: {report["cell_counts"]}; cases: {report["case_counts"]}')
+        print(f'Primary cohort: {", ".join(report["cohorts"][report["primary_cohort"]])}')
+        print(f'Wrote {len(files)} files to {output}')
+    if args.update_readme:
+        publish_overview(ROOT, history.parent, headline, reports)
     if args.publish:
-        print('Generated locally in the data checkout; review, commit and push separately.')
+        print('Generated locally; review, commit and push data first, then update the benchmark checkout.')
     return 0

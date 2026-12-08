@@ -31,6 +31,10 @@ workloads.py  --> worker.py --> raw paired run JSON
 * `historical.py`: release and interpreter discovery, frozen campaign plans,
   resumable cell orchestration, failure checkpoints, and version/Python matrices.
   It delegates builds and measurements to the existing campaign runner.
+* `rollup.py`: fixed-cohort campaign reports and plots; `publication.py`
+  refreshes the generated README overview from one explicitly identified campaign.
+* `cross_machine.py`: matched baseline/candidate comparisons across contributor
+  campaigns with protocol grouping, equal machine weights and platform strata.
 * `compat.py`: narrowly scoped adapter for older profiler APIs; records the
   actual backend and rejects unsupported wrapping instead of substituting work.
 * `tests/`: harness tests. GitHub Actions also runs an actual profiler smoke test.
@@ -48,6 +52,5 @@ fingerprint automatically, so rerun the known-good revision before comparing a
 new workload version. Never alter old records to make them appear compatible.
 
 The next useful additions are a deterministic timing-oracle workload, a
-Cython-version matrix, repeated campaigns on a dedicated host, and plots from
-the historical CSV export. Avoid building a separate generic benchmark framework before
+Cython-version matrix and repeated campaigns on dedicated reference hosts. Avoid building a separate generic benchmark framework before
 these concrete consumers justify it.

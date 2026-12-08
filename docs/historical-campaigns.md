@@ -111,6 +111,8 @@ Use the archived campaign as the unit of reporting (no mixing unrelated runs):
 ```bash
 python -m lpbench campaigns
 python -m lpbench rollup
+# Regenerate all archived reports and the parent README overview:
+python -m lpbench rollup --all --publish --update-readme
 # Specify a stable comparison baseline for the published report:
 python -m lpbench rollup --campaign d20fa9d2fd6b4deb98549bbd4e44ba35 \
     --baseline 958d4a8dfa242f6c1d601bade6d493f9f466a518 --publish
@@ -134,6 +136,7 @@ Outputs:
 * `summary.json`: report schema, provenance, raw-run references and all rows.
 * `slowdown.svg` and `profiled-speedup.svg`: plots without a plotting dependency.
   Separate plots are generated for distinct requested backend/wrap/TSC policies.
+* `cases/`: individual workload slowdown and additional ns/unit plots.
 
 The primary cohort uses the ten synchronous/async cases present in the plan (or
 all planned cases if none of the core ten are present). Use repeated `--case`
@@ -162,10 +165,10 @@ branch tracking main before committing):
 ```bash
 name=submodules/line_profiler_benchmarks_data
 git -C "$name" status
-git -C "$name" add runs campaigns reports
+git -C "$name" add README.md runs campaigns reports
 git -C "$name" commit -m "Publish historical benchmark measurements and rollups"
 git -C "$name" push origin HEAD:main
-git add "$name"
-git commit -m "Update benchmark data snapshot"
+git add "$name" README.md docs/figures
+git commit -m "Update benchmark data snapshot and figures"
 git push
 ```

@@ -105,6 +105,8 @@ class RollupTests(unittest.TestCase):
         files = rollup.write_report(report, output)
         self.assertIn('slowdown.svg', files)
         self.assertIn('profiled-speedup.svg', files)
+        self.assertIn('cases/tight_loop-added-per-unit.svg', files)
+        self.assertIn('cases/many_calls-slowdown.svg', files)
         for filename in files:
             self.assertTrue((output/filename).is_file())
         for filename in ['slowdown.svg','profiled-speedup.svg']:
