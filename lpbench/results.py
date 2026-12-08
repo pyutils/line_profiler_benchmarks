@@ -75,8 +75,10 @@ def summarize(case):
     ratios = [p['profiled_ns'] / p['control_ns'] for p in pairs]
     ratio = median(ratios)
     prof = median(profiled)
+    added = median([b - a for a, b in zip(controls, profiled)])
     return {'control_ns': median(controls), 'profiled_ns': prof,
-            'overhead_ns': median([b - a for a, b in zip(controls, profiled)]),
+            'overhead_ns': added,
+            **({'added_ns_per_unit': added / case['units']} if case.get('units', 0) > 0 else {}),
             'ratio': ratio, 'ratio_mad_relative': median([abs(r - ratio) for r in ratios]) / ratio,
             'profiled_mad_relative': median([abs(x - prof) for x in profiled]) / prof}
 

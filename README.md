@@ -255,3 +255,31 @@ Pass `--campaign ID` and `--baseline REF` to pin the inputs. Missing or failed
 cases suppress their cohort's aggregate instead of changing the denominator.
 Review generated files before committing them to the data repository; `--publish`
 only writes files locally. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).
+
+## Long-range historical reference suite (Python 3.6+)
+
+Use `historical --docker` to benchmark older releases without installing old
+Python versions on the host. It runs the same three simple workload definitions
+(`tight_loop`, `many_calls`, `calls_unprofiled`) using a Python 3.6-compatible
+worker across every selected interpreter. Docker measurements have their own
+suite fingerprint; do not combine them with the native 20-case campaign.
+
+```bash
+# Start with an actual old release and interpreter. No archive writes.
+python -m lpbench historical --docker --python 3.6 \
+    --since 3.0.0 --through 3.0.2 --no-head --no-record-history \
+    --samples 3 --warmups 1 --scale 0.1 \
+    --plan results/docker-smoke/plan.json
+
+# Freeze the full reference matrix (Python 3.6 through 3.14).
+python -m lpbench historical --docker --plan-only \
+    --ref 958d4a8dfa242f6c1d601bade6d493f9f466a518
+python -m lpbench historical --docker --resume
+
+# Headline metric: additional nanoseconds per tight-loop iteration.
+python -m lpbench matrix --plan results/historical-docker/plan.json \
+    --case tight_loop --metric added-per-unit
+```
+
+See [Docker historical reference campaigns](docs/docker-history.md) for image
+pins, build recipes, resume, failures, and report publication.
