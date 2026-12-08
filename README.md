@@ -186,6 +186,16 @@ Use `matrix --campaign <full-id-from-campaigns>` to read a published manifest
 without the original local plan. Cross-Python and cross-backend comparisons are
 **descriptive**, not regression gates. See [historical campaigns](docs/historical-campaigns.md).
 
+## Optional benchmark suites
+
+Run `python -m lpbench list --suites` to discover independently selectable
+reference, standard, scaling, memory, API, applications, stress, and full
+suites. For example, `python -m lpbench run --suite scaling` measures only
+scaling cases. Contributors can run just one workload or combine suites;
+`python -m lpbench coverage --publish` shows which workloads and platforms
+have measurements. The original historical cohorts are unchanged.
+See [expanded suites and partial contributor statistics](docs/expanded-suites.md).
+
 ## Keep history and detect regressions
 
 ```bash

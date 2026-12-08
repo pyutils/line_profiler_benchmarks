@@ -75,7 +75,8 @@ def validate_cell(plan, cell, run):
             or any(rcfg.get(k) != cfg[k] for k in ('samples', 'warmups', 'scale'))
             or any(rcfg.get(k) != cell[k] for k in ('wrap', 'tsc'))
             or (cell['backend'] != 'auto' and rcfg['backend'] != cell['backend'])
-            or {c['name'] for c in run['cases']} != set(cfg['cases'])):
+            or {c['name'] for c in run['cases']} != set(cfg['cases'])
+            or {c['name']: c['case_id'] for c in run['cases'] if 'case_id' in c} != cfg.get('case_ids', {})):
         raise ValueError(f'archived run does not match cell {cell["id"]}')
     counts = Counter(c['status'] for c in run['cases'])
     if 'counts' in cell and any(counts[s] != cell['counts'].get(s, 0)
@@ -117,22 +118,32 @@ def collect(plan, path, history, requested=None, baseline=None):
             for c in run['cases']:
                 if families.setdefault(c['name'], c['family']) != c['family']:
                     raise ValueError(f'inconsistent family for {c["name"]}')
-    from .workloads import CASES
+    from .catalog import CASES, EXTRA
     for name in planned:
         families.setdefault(name, CASES[name].family if name in CASES else 'unknown')
-    core = list(dict.fromkeys(requested)) if requested else [c for c in CORE if c in planned]
+    # Specialized metrics have their own plots, not slowdown aggregates.
+    # Do not let a partial standard cohort redefine the historical headline.
+    kinds = {c['name']: c.get('measurement_kind', 'timing') for obs in observations.values() for c in obs.values()}
+    for name in planned:
+        kinds.setdefault(name, EXTRA[name].metric if name in EXTRA else 'timing')
+    timing = [name for name in planned if kinds[name] == 'timing']
+    if requested and not set(requested).issubset(timing):
+        raise ValueError('primary slowdown cohort requires timing cases')
+    core = list(dict.fromkeys(requested)) if requested else [c for c in CORE if c in timing]
     if not core:
-        core = list(planned)
+        core = list(timing)
     cohorts = {'selected' if requested else 'core': core}
     for family in sorted(set(families.values())):
-        cohorts['family:' + family] = [c for c in planned if families[c] == family]
+        members = [c for c in timing if families[c] == family]
+        if members:
+            cohorts['family:' + family] = members
     # Keep case definitions (units and fixture fingerprint) fixed, even for
     # descriptive aggregates. A different signature is not a speedup.
     signatures = {}
     for obs in observations.values():
         for name, c in obs.items():
             if c['status'] == 'ok':
-                signature = (c.get('units'), c.get('fixture_version'), c.get('fixture_source_sha256'))
+                signature = (c.get('units'), c.get('fixture_version'), c.get('fixture_source_sha256'), c.get('case_id'), c.get('measurement_kind'))
                 signatures.setdefault(name, set()).add(signature)
     inconsistent = {name for name, sigs in signatures.items() if len(sigs) > 1}
     rows, summary_by_key = [], {}
@@ -156,6 +167,8 @@ def collect(plan, path, history, requested=None, baseline=None):
                               status=c['status'] if c else cell['status'],
                               reason=c.get('reason', '') if c else cell.get('reason', ''),
                               units=c.get('units') if c else None,
+                              measurement_kind=kinds[name], case_id=c.get('case_id') if c else None,
+                              parameter=c.get('parameter') if c else None, operation=c.get('operation') if c else None,
                               timer=c.get('timer', '') if c else '',
                               fixture_version=c.get('fixture_version') if c else None,
                               fixture_source_sha256=c.get('fixture_source_sha256') if c else None, **(s or {})))
@@ -167,7 +180,7 @@ def collect(plan, path, history, requested=None, baseline=None):
                        status=cell['status'] if run is None else 'incomplete',
                        timers=sorted({obs[n].get('timer', 'unknown') for n in valid}),
                        missing_cases=[n for n in names if n not in valid])
-            if run and len(valid) == len(names):
+            if run and names and len(valid) == len(names):
                 if inconsistent.intersection(names):
                     row.update(status='incompatible-case', missing_cases=sorted(inconsistent.intersection(names)))
                 else:
@@ -228,6 +241,10 @@ PLOT_FIELDS = {
     'profiled_speedup': ('Profiled runtime speedup vs baseline', '×', True),
     'ratio': ('Profiled / unprofiled runtime', '×', True),
     'added_ns_per_unit': ('Additional profiling time per workload unit', ' ns', False),
+    'profiled_ns': ('API operation latency', ' ns', False),
+    'retained_added_bytes': ('Additional retained RSS', ' B', False),
+    'peak_added_bytes': ('Additional peak RSS growth', ' B', False),
+    'released_added_bytes': ('Additional RSS after validation and destruction', ' B', False),
 }
 
 
@@ -275,7 +292,9 @@ def plot_svg(report, pol, field, path, case=None):
     esc = lambda s: html.escape(str(s), quote=True)
     direction = 'higher is better' if field == 'profiled_speedup' else 'lower is better'
     cohort = 'one workload' if case else f'{len(report["cohorts"][report["primary_cohort"]])} fixed cases'
-    method = ('Baseline: ' + report['baseline'] if field == 'profiled_speedup' else
+    method = ('Median paired difference in RSS growth' if field.endswith('_bytes') else
+              'Median measured API latency' if field == 'profiled_ns' else
+              'Baseline: ' + report['baseline'] if field == 'profiled_speedup' else
               'Median paired (profiled − control) / workload units' if field == 'added_ns_per_unit' else
               'Median paired ratio' if case else 'Geometric mean of median paired ratios')
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
@@ -336,7 +355,7 @@ def write_report(report, output):
           '', 'Measured cases: ' + ', '.join(f'{k}: **{v}**' for k,v in sorted(report['case_counts'].items())) + '.', '',
           'Each aggregate uses a fixed named cohort, with equal weight per case. No numeric aggregate is produced unless every member is valid. Invalid/skipped/error cases remain in the case CSV. These are descriptive results, not regression gates. Changes in the actual tracing backend and timer are part of default user experience.', '',
           'Hardware: ' + str(report['pythons'][0].get('cpu', 'unknown')) + '; CPU governor: ' + str(report['pythons'][0].get('cpu_governor', 'unknown')) + '. See structured report for all interpreter/build metadata.', '',
-          f'Primary cohort ({len(report["cohorts"][primary])} cases): ' + ', '.join(f'`{n}`' for n in report['cohorts'][primary]) + '.', '',
+          (f'Primary cohort ({len(report["cohorts"][primary])} cases): ' + ', '.join(f'`{n}`' for n in report['cohorts'][primary]) + '.' if report['cohorts'][primary] else 'No timing cohort: only specialized API/memory measurements.'), '',
           '## Historical slowdown', '',
           'Geometric mean of per-case median paired profiled/control runtime ratios (lower is better). L = legacy, M = monitoring.', '']
     for pol in policies:
@@ -361,24 +380,32 @@ def write_report(report, output):
     md.extend(['## Individual workloads', '',
                'Each plot uses only valid observations of the same workload definition. '
                "Added time is the median paired difference divided by that workload's units; "
-               'negative values are retained. Units differ by workload.', ''])
+               'negative values are retained. Units differ by workload. API operations use latency; memory uses differential RSS.', ''])
     for pol in policies:
         suffix = policy_suffix(policies, pol)
-        md.extend(['### ' + ' / '.join(pol), '', '| Workload | Slowdown | Added ns / unit |', '|---|---|---|'])
+        md.extend(['### ' + ' / '.join(pol), '', '| Workload | Metric | Plots |', '|---|---|---|'])
         for name in report['config']['cases']:
             if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
                 raise ValueError(f'invalid workload name: {name!r}')
             links = []
-            for field, stem in [('ratio', 'slowdown'), ('added_ns_per_unit', 'added-per-unit')]:
+            kind = next((r['measurement_kind'] for r in report['cases'] if r['case']==name), 'timing')
+            fields = [('ratio', 'slowdown'), ('added_ns_per_unit', 'added-per-unit')]
+            if kind == 'api':
+                fields = [('profiled_ns', 'latency')]
+            elif kind == 'memory':
+                fields = [('retained_added_bytes', 'retained-rss'), ('peak_added_bytes', 'peak-rss'), ('released_added_bytes', 'released-rss')]
+            for field, stem in fields:
                 filename = f'cases/{name}-{stem}{suffix}.svg'
                 if plot_svg(report, pol, field, output/filename, case=name):
                     files.append(filename)
-                    links.append(f'[plot]({filename})')
+                    links.append(f'[{stem}]({filename})')
                 else:
                     links.append('—')
-            md.append(f'| `{name}` | {links[0]} | {links[1]} |')
+            md.append(f'| `{name}` | {kind} | ' + ', '.join(links) + ' |')
         md.append('')
-    md.extend(['Speedups use the geometric mean of matched baseline/current case medians (higher is better). Baseline: `'+report['baseline']+'`. Added-time speedup is blank if any matched case has nonpositive paired median overhead. An interpreter column is descriptive across release/backend changes; do not pool columns.', '',
+    from .scaling import write_scaling
+    files.extend(write_scaling(report, output, md))
+    md.extend(['API: median operation duration against a no-op control, not a slowdown. Memory: signed median differential RSS growth in independent fresh processes, not a Python allocation count.', '', 'Speedups use the geometric mean of matched baseline/current case medians (higher is better). Baseline: `'+report['baseline']+'`. Added-time speedup is blank if any matched case has nonpositive paired median overhead. An interpreter column is descriptive across release/backend changes; do not pool columns.', '',
                '## Download data', '', '[Cohort aggregates](rollup.csv) · [All case results and status](cases.csv) · [Structured report](summary.json)', '',
                'Raw measurement paths, run IDs, exact target commits, backend/timer and cohort membership are retained in these outputs. Regenerate from the archived manifest, rather than editing generated numbers. Failure diagnostics may contain local paths; inspect before publication.', ''])
     (output/'README.md').write_text('\n'.join(md),encoding='utf8')
@@ -445,6 +472,12 @@ def dispatch(args):
         print(f'Campaign {report["campaign_id"]}: {report["cell_counts"]}; cases: {report["case_counts"]}')
         print(f'Primary cohort: {", ".join(report["cohorts"][report["primary_cohort"]])}')
         print(f'Wrote {len(files)} files to {output}')
+    if args.all and args.publish:
+        from .coverage import coverage_rows, write_report as write_coverage
+        records = results.historical(history)
+        from .catalog import CASES
+        names = {c['name'] for _, r in records for c in r['cases']} | set(CASES)
+        write_coverage(history.parent/'reports'/'coverage'/'all', coverage_rows(records, names), [], [], [], names=names)
     if args.update_readme:
         publish_overview(ROOT, history.parent, headline, reports)
     if args.publish:

@@ -159,9 +159,10 @@ def plan_campaign(args):
             targets.append(target)
     if not targets:
         raise ValueError('no selected refs; fetch tags or change release filters')
-    names = [c.name for c in select_cases(args.case, args.family)]
+    from .catalog import CASES, signatures
+    names = [c.name for c in select_cases(args.case, args.family, getattr(args, 'suite', None))]
     if args.docker:
-        if not args.case and not args.family:
+        if not args.case and not args.family and not getattr(args, 'suite', None):
             names = list(docker_history.STANDARD)
         if not set(names).issubset(docker_history.STANDARD):
             raise ValueError('Docker reference suite supports only tight_loop, many_calls, calls_unprofiled')
@@ -176,9 +177,12 @@ def plan_campaign(args):
         pythons = [resolve_python(p) for p in dict.fromkeys(args.python or DEFAULT_PYTHONS)]
     config = {'cases': names,
               'samples': args.samples, 'warmups': args.warmups, 'scale': args.scale,
-              'timeout': args.timeout, 'with_cython': not args.no_cython and not args.docker,
+              'timeout': args.timeout, 'with_cython': not args.no_cython and not args.docker and any(CASES[n].optional for n in names),
               'installer': args.installer, 'cython_version': args.cython_version,
               'setuptools_version': args.setuptools_version, 'wheel_version': args.wheel_version}
+    case_ids = signatures(names)
+    if case_ids:
+        config['case_ids'] = case_ids
     if args.docker:
         config['execution'] = 'docker'
         config['dockerfile_sha256'] = hashlib.sha256(docker_history.DOCKERFILE.read_bytes()).hexdigest()
@@ -218,6 +222,9 @@ def verify_plan(plan):
     expected = docker_history.suite_id() if is_docker else suite_id()
     if plan['suite_id'] != expected:
         raise ValueError('workload fingerprint changed: create a new plan rather than mixing protocols')
+    from .catalog import signatures
+    if plan['config'].get('case_ids', {}) != signatures(plan['config']['cases']):
+        raise ValueError('extended workload fingerprint changed; start a new plan')
     if 'repo' not in plan:
         raise ValueError('published manifest is read-only; resume using the local plan')
     if is_docker and plan['config']['dockerfile_sha256'] != hashlib.sha256(docker_history.DOCKERFILE.read_bytes()).hexdigest():
@@ -270,7 +277,8 @@ def accept_measurement(plan, cell, path, plan_path, history):
             or data['config']['wrap'] != cell['wrap'] or data['config']['tsc'] != cell['tsc']
             or (cell['backend'] != 'auto' and data['config']['backend'] != cell['backend'])
             or any(data['config'][k] != config[k] for k in ('samples', 'warmups', 'scale'))
-            or {c['name'] for c in data['cases']} != set(config['cases'])):
+            or {c['name'] for c in data['cases']} != set(config['cases'])
+            or {c['name']: c['case_id'] for c in data['cases'] if 'case_id' in c} != config.get('case_ids', {})):
         raise ValueError(f'measurement does not match planned cell {cell["id"]}')
     if config.get('execution') == 'docker' and (data['target'].get('build_toolchain', {}).get('recipe') != cell['build_recipe']
             or data['target'].get('build_toolchain', {}).get('dockerfile_sha256') != config['dockerfile_sha256']
@@ -394,7 +402,8 @@ def matrix_rows(plan, plan_path, history, case):
                 row['status'] = 'missing-case'
             else:
                 row.update(status=observation['status'], reason=observation.get('reason', ''),
-                           actual_backend=run['config']['backend'], timer=observation.get('timer', 'unknown'))
+                           actual_backend=run['config']['backend'], timer=observation.get('timer', 'unknown'),
+                           measurement_kind=observation.get('measurement_kind', 'timing'), case_id=observation.get('case_id'))
                 summary = results.summarize(observation)
                 if summary:
                     row.update(summary)
@@ -403,7 +412,7 @@ def matrix_rows(plan, plan_path, history, case):
 
 def show_matrix(args):
     from .cli import checked_history
-    from .workloads import CASES
+    from .catalog import CASES
     if args.campaign:
         history = checked_history(args.history)
         if not re.fullmatch(r'[0-9a-f]{32}', args.campaign):
@@ -432,8 +441,8 @@ def show_matrix(args):
     print(f'{plan["machine"]} | suite={plan["suite_id"][:12]}')
     print('Descriptive only; do not gate across Python versions or backend changes. L=legacy, M=monitoring.')
     labels = [(i, p['environment']['python']) for i, p in enumerate(plan['pythons'])]
-    key = {'ratio': 'ratio', 'profiled': 'profiled_ns', 'control': 'control_ns', 'added': 'overhead_ns', 'added-per-unit': 'added_ns_per_unit'}[args.metric]
-    divisor, unit = (1, 'x') if key == 'ratio' else (1, 'ns/unit') if key == 'added_ns_per_unit' else (1e6, 'ms')
+    key = {'ratio': 'ratio', 'profiled': 'profiled_ns', 'control': 'control_ns', 'added': 'overhead_ns', 'added-per-unit': 'added_ns_per_unit', 'retained-rss': 'retained_added_bytes', 'peak-rss': 'peak_added_bytes', 'released-rss': 'released_added_bytes'}[args.metric]
+    divisor, unit = (1, 'x') if key == 'ratio' else (1, 'ns/unit') if key == 'added_ns_per_unit' else (1, 'B') if key.endswith('_bytes') else (1e6, 'ms')
     for case in cases:
         subset = [r for r in rows if r['case'] == case]
         for backend, wrap, tsc in dict.fromkeys((r['backend'], r['wrap'], r['tsc']) for r in subset):
@@ -446,7 +455,7 @@ def show_matrix(args):
                 for pi, _ in labels:
                     r = by_cell.get((ti, pi), {'status': 'not-planned'})
                     marker = {'legacy': 'L', 'monitoring': 'M'}.get(r.get('actual_backend'), '?')
-                    values.append(f'{r[key] / divisor:.3f} {marker}' if key in r else r['status'])
+                    values.append(f'{r[key] / divisor:.3f} {marker}' if key in r else 'n/a' if r['status']=='ok' else r['status'])
                 print(f'{target["ref"][:20]:20}' + ''.join(f'{v:>17}' for v in values))
     return 0
 
@@ -467,7 +476,7 @@ def list_campaigns(args):
 
 def add_parsers(sub, common):
     from .cli import DEFAULT_HISTORY
-    from .workloads import CASES
+    from .catalog import CASES
     p = sub.add_parser('historical', help='plan and run a resumable release/Python matrix')
     common(p, matrix=True)
     p.add_argument('--repo', type=Path, default=Path('../line_profiler'))
@@ -499,7 +508,7 @@ def add_parsers(sub, common):
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--case', action='append', choices=CASES, help='repeat to report cases; default tight_loop')
     p.add_argument('--all-cases', action='store_true', help='include every case in plan (CSV recommended)')
-    p.add_argument('--metric', choices=['ratio', 'profiled', 'control', 'added', 'added-per-unit'], default='ratio')
+    p.add_argument('--metric', choices=['ratio', 'profiled', 'control', 'added', 'added-per-unit', 'retained-rss', 'peak-rss', 'released-rss'], default='ratio')
     p.add_argument('--csv', type=Path, help='export long-form measurements and statuses')
     p = sub.add_parser('campaigns', help='discover archived historical campaigns')
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)

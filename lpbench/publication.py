@@ -108,6 +108,8 @@ def publish_overview(root, data_root, headline, reports):
         machine = str(item['machine']).replace('|', r'\|').replace('\n', ' ')
         index.append(f'| `{cid}` | {machine} | {len(item["config"]["cases"])} | '
                      f'{item["cell_counts"].get("measured", 0)} | [Report](reports/{cid}/README.md) |')
+    if (data_root/'reports'/'coverage'/'all'/'README.md').is_file():
+        index.extend(['', '[Archive-wide case and machine coverage](reports/coverage/all/README.md).'])
     if (data_root/'reports'/'comparisons'/'README.md').is_file():
         index.extend(['', '[Matched cross-machine comparisons](reports/comparisons/README.md).'])
     replace_section(data_root / 'README.md', 'report-index', '\n'.join(index))

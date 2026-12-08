@@ -118,3 +118,10 @@ not commit, push, download, or remeasure. After reviewing the data, regenerate
 all per-campaign reports and the README overview. The overview is deliberately
 one identified historical campaign, not a pooled curve across incompatible
 machines. Pin it with `--readme-campaign` if needed.
+
+## Partial suite contributions
+
+Contributors need not run the complete matrix. See [expanded suites](expanded-suites.md)
+for `--suite`, `--case`, archive coverage, and per-case matched studies. Choose
+unique stable machine labels, the same immutable revision pair and the same
+measurement protocol. Unmeasured workloads do not count as failures.

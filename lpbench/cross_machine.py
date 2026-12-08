@@ -73,9 +73,12 @@ def collect(reports, baseline, candidate, cases=STANDARD):
                                      before_status=[r.get('status', 'missing') for r in left],
                                      after_status=[r.get('status', 'missing') for r in right]))
                 continue
-            sig = lambda r: (r.get('units'), r.get('fixture_version'), r.get('fixture_source_sha256'))
+            sig = lambda r: (r.get('units'), r.get('fixture_version'), r.get('fixture_source_sha256'), r.get('case_id'), r.get('measurement_kind') or 'timing')
             if any(sig(a) != sig(b) for a, b in zip(left, right)):
                 excluded.append(dict(identity, reason='incompatible case signatures'))
+                continue
+            if any(r.get('measurement_kind', 'timing') != 'timing' for r in left+right):
+                excluded.append(dict(identity, reason='specialized metric; see coverage report'))
                 continue
             # Equal within-pair build toolchain; no comparison between compiler
             # dependency changes masquerading as a profiler revision change.
@@ -205,7 +208,7 @@ def add_parser(sub):
     p = sub.add_parser('compare-machines', help='compare matched revision speedups across contributor campaigns')
     p.add_argument('--baseline', required=True, help='full baseline Git commit ID')
     p.add_argument('--candidate', required=True, help='full candidate Git commit ID')
-    from .workloads import CASES
+    from .catalog import CASES
     p.add_argument('--case', choices=CASES, action='append', help='fixed cohort; default three reference cases')
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     dest = p.add_mutually_exclusive_group()

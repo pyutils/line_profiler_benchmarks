@@ -19,7 +19,7 @@ import uuid
 
 from . import __version__
 from . import results
-from .workloads import CASES
+from .catalog import CASES, EXTRA, SUITES, select, signatures
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = ROOT / 'submodules' / 'line_profiler_benchmarks_data'
@@ -93,9 +93,8 @@ def settings_env(backend, tsc, wrap):
     return env
 
 
-def select_cases(names, families):
-    selected = set(names or ()) | {c.name for c in CASES.values() if c.family in (families or ())}
-    return [c for c in CASES.values() if not selected or c.name in selected]
+def select_cases(names, families, suites=None):
+    return select(names, families, suites)
 
 
 def run(args):
@@ -133,8 +132,11 @@ def run(args):
             'config': {'backend': target['backend'], 'wrap': args.wrap, 'tsc': args.tsc,
                        'scale': args.scale, 'samples': args.samples, 'warmups': args.warmups},
             'target': target, 'cases': []}
-    for case in select_cases(args.case, args.family):
-        cmd = [sys.executable, '-m', 'lpbench.worker', '--case', case.name,
+    selected = select_cases(args.case, args.family, getattr(args, 'suite', None))
+    ids = signatures(c.name for c in selected)
+    for case in selected:
+        worker = 'lpbench.advanced_worker' if case.name in EXTRA else 'lpbench.worker'
+        cmd = [sys.executable, '-m', worker, '--case', case.name,
                '--samples', str(args.samples), '--warmups', str(args.warmups), '--scale', str(args.scale)]
         if args.wrap == 'on':
             cmd.append('--wrap')
@@ -149,9 +151,17 @@ def run(args):
                 row['stderr'] = proc.stderr[-3000:]
         except (subprocess.TimeoutExpired, RuntimeError, ValueError, KeyError) as exc:
             row = {'name': case.name, 'family': case.family, 'status': 'error', 'reason': str(exc), 'pairs': []}
+        if case.name in EXTRA:
+            spec = EXTRA[case.name]
+            row.update(case_id=ids[case.name], measurement_kind=spec.metric,
+                       parameter=spec.parameter, operation=spec.operation)
         data['cases'].append(row)
         summary = results.summarize(row)
-        if summary:
+        if summary and row.get('measurement_kind') == 'memory':
+            print(f'{case.name:28} {summary["retained_added_bytes"]/1024:9.2f} KiB retained RSS delta', flush=True)
+        elif summary and row.get('measurement_kind') == 'api':
+            print(f'{case.name:28} {summary["profiled_ns"]/1e6:9.2f} ms operation latency', flush=True)
+        elif summary:
             print(f'{case.name:22} {summary["ratio"]:8.3f}x  {summary["profiled_ns"]/1e6:9.2f} ms', flush=True)
         else:
             print(f'{case.name:22} {row["status"]}: {row.get("reason", "")[:180]}', flush=True)
@@ -179,7 +189,7 @@ def show_comparison(a, b, threshold, allow_incompatible, fail):
     if comparable:
         geo = math.exp(sum(math.log1p(r['ratio_change']) for r in comparable) / len(comparable))
         print(f'Geomean normalized runtime change: {geo - 1:+.1%} ({len(comparable)} comparable cases)')
-    bad = {'regression', 'correctness-regression', 'incomplete', 'incompatible-case'}
+    bad = {'regression', 'correctness-regression', 'incomplete', 'incompatible-case', 'specialized-metric'}
     return int(fail and (bool(mismatches) or not comparable or any(r['verdict'] in bad for r in rows)))
 
 
@@ -267,10 +277,8 @@ def campaign(args):
                                        '--machine', args.machine, '--backend', backend, '--wrap', wrap, '--tsc', tsc,
                                        '--samples', str(args.samples), '--warmups', str(args.warmups), '--scale', str(args.scale),
                                        '--timeout', str(args.timeout), '--output', str(destination)]
-                                for case in args.case or []:
-                                    cmd.extend(['--case', case])
-                                for family in args.family or []:
-                                    cmd.extend(['--family', family])
+                                for case in select_cases(args.case, args.family, getattr(args, 'suite', None)):
+                                    cmd.extend(['--case', case.name])
                                 proc = subprocess.run(cmd, cwd=benchmark_root, env=env)
                                 if not destination.is_file():
                                     raise RuntimeError(f'run failed before writing record: {cmd}')
@@ -291,6 +299,7 @@ def campaign(args):
 
 def common(p, matrix=False):
     p.add_argument('--machine', default=platform.node() or 'local', help='stable host label (included in results; override before sharing)')
+    p.add_argument('--suite', action='append', choices=SUITES, help='repeat to select suites; default standard (20 original cases)')
     p.add_argument('--case', action='append', choices=CASES, help='repeat to select individual cases')
     p.add_argument('--family', action='append', choices=sorted({c.family for c in CASES.values()}))
     for option, choices, default in [('backend', ['auto', 'legacy', 'monitoring'], 'auto'),
@@ -305,7 +314,8 @@ def common(p, matrix=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='lpbench', description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('list', help='list benchmark cases')
+    listing = sub.add_parser('list', help='list benchmark cases or named suites')
+    listing.add_argument('--suites', action='store_true')
     p = sub.add_parser('run', help='benchmark the installed line_profiler')
     common(p)
     p.add_argument('--revision', help='caller-supplied commit or label; defaults to installed release version')
@@ -353,12 +363,15 @@ def main(argv=None):
     p.add_argument('case', choices=CASES)
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--machine')
-    from . import historical, rollup, cross_machine
+    from . import historical, rollup, cross_machine, coverage
     historical.add_parsers(sub, common)
     rollup.add_parser(sub)
     cross_machine.add_parser(sub)
+    coverage.add_parser(sub)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'coverage':
+            return coverage.dispatch(args)
         if args.command == 'compare-machines':
             return cross_machine.dispatch(args)
         if args.command == 'rollup':
@@ -368,6 +381,10 @@ def main(argv=None):
         if hasattr(args, 'history'):
             args.history = checked_history(args.history)
         if args.command == 'list':
+            if args.suites:
+                for name, members in SUITES.items():
+                    print(f'{name:15} {len(members):3} cases: ' + ', '.join(members))
+                return 0
             for c in CASES.values():
                 print(f'{c.name:22} {c.family:10} {c.description}' + (' [optional fixture]' if c.optional else ''))
         elif args.command == 'run':
@@ -383,7 +400,11 @@ def main(argv=None):
             print(f'{"case":22} {"control ms":>12} {"profiled ms":>12} {"added ms":>12} {"ratio":>9} {"MAD ratio":>10}  timer/status')
             for c in r['cases']:
                 s = results.summarize(c)
-                if s:
+                if s and c.get('measurement_kind') == 'memory':
+                    print(f'{c["name"]:28} retained={s["retained_added_bytes"]} B peak={s["peak_added_bytes"]} B post-validation={s["released_added_bytes"]} B')
+                elif s and c.get('measurement_kind') == 'api':
+                    print(f'{c["name"]:28} API latency {s["profiled_ns"]/1e6:.3f} ms')
+                elif s:
                     print(f'{c["name"]:22} {s["control_ns"]/1e6:12.3f} {s["profiled_ns"]/1e6:12.3f} '
                           f'{s["overhead_ns"]/1e6:12.3f} {s["ratio"]:9.3f} {s["ratio_mad_relative"]:10.1%}  {c.get("timer", "unknown")}')
                 else:
@@ -413,14 +434,21 @@ def main(argv=None):
                     c = next((c for c in r['cases'] if c['name'] == args.case), None)
                     if c:
                         key = json.dumps([r['suite_id'], r['machine'], r['environment'], r['config'],
-                                      r['target'].get('build_toolchain')], sort_keys=True)
+                                      r['target'].get('build_toolchain'), c.get('case_id'), c.get('units')], sort_keys=True)
                         groups.setdefault(key, []).append((r, c))
                 for group in groups.values():
                     r = group[0][0]
                     print(f'\n{r["machine"]} Python {r["environment"]["python"]} {r["config"]} suite={r["suite_id"][:12]}')
                     for r, c in group:
                         s = results.summarize(c)
-                        value = f'{s["ratio"]:.3f}x {s["profiled_ns"]/1e6:.3f} ms' if s else c['status']
+                        if not s:
+                            value = c['status']
+                        elif c.get('measurement_kind') == 'memory':
+                            value = f'{s["retained_added_bytes"]} B retained RSS delta'
+                        elif c.get('measurement_kind') == 'api':
+                            value = f'{s["profiled_ns"]/1e6:.3f} ms API latency'
+                        else:
+                            value = f'{s["ratio"]:.3f}x {s["profiled_ns"]/1e6:.3f} ms'
                         print(f'{r["timestamp_utc"]} {r["target"]["revision"][:12]} {value}')
         return 0
     except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as exc:

@@ -36,6 +36,11 @@ def validate(run):
         if case['status'] == 'ok' and len(pairs) != run['config']['samples']:
             raise ValueError(f'incomplete samples: {case["name"]}')
         for pair in pairs:
+            if case.get('measurement_kind') == 'memory':
+                for arm in ('profiled_memory', 'control_memory'):
+                    fields = ('start_rss', 'start_peak', 'retained_rss', 'peak_rss', 'released_rss')
+                    if not isinstance(pair.get(arm), dict) or any(type(pair[arm].get(k)) is not int or pair[arm][k] < 0 for k in fields):
+                        raise ValueError('invalid memory measurement')
             if any(not isinstance(pair.get(k), int) or isinstance(pair[k], bool) or pair[k] <= 0
                    for k in ('control_ns', 'profiled_ns')):
                 raise ValueError('nonpositive or invalid elapsed time')
@@ -76,11 +81,22 @@ def summarize(case):
     ratio = median(ratios)
     prof = median(profiled)
     added = median([b - a for a, b in zip(controls, profiled)])
-    return {'control_ns': median(controls), 'profiled_ns': prof,
+    summary = {'control_ns': median(controls), 'profiled_ns': prof,
             'overhead_ns': added,
             **({'added_ns_per_unit': added / case['units']} if case.get('units', 0) > 0 else {}),
             'ratio': ratio, 'ratio_mad_relative': median([abs(r - ratio) for r in ratios]) / ratio,
             'profiled_mad_relative': median([abs(x - prof) for x in profiled]) / prof}
+    if case.get('measurement_kind') == 'memory':
+        for label, end, start in [('retained', 'retained_rss', 'start_rss'),
+                                  ('peak', 'peak_rss', 'start_peak'),
+                                  ('released', 'released_rss', 'start_rss')]:
+            summary[label + '_added_bytes'] = median(
+                (p['profiled_memory'][end]-p['profiled_memory'][start]) -
+                (p['control_memory'][end]-p['control_memory'][start]) for p in pairs)
+    if case.get('measurement_kind') in ('api', 'memory'):
+        for k in ('ratio', 'ratio_mad_relative', 'overhead_ns', 'added_ns_per_unit'):
+            summary.pop(k, None)
+    return summary
 
 
 # Match the measurement protocol and execution environment, not the code under test.
@@ -112,8 +128,11 @@ def compare(a, b, threshold=0.10):
             row['verdict'] = 'skipped'
         elif left['status'] != 'ok' or right['status'] != 'ok':
             row['verdict'] = 'correctness-regression' if left['status'] == 'ok' and right['status'] in ('invalid', 'error') else 'incomplete'
-        elif (left['units'], left.get('backend'), left.get('fixture_version'), left.get('fixture_source_sha256')) != (right['units'], right.get('backend'), right.get('fixture_version'), right.get('fixture_source_sha256')):
+        elif (left['units'], left.get('backend'), left.get('fixture_version'), left.get('fixture_source_sha256'), left.get('case_id'), left.get('measurement_kind')) != (right['units'], right.get('backend'), right.get('fixture_version'), right.get('fixture_source_sha256'), right.get('case_id'), right.get('measurement_kind')):
             row['verdict'] = 'incompatible-case'
+        elif left.get('measurement_kind') in ('memory', 'api'):
+            # Not comparable as a slowdown ratio. Use specialized descriptive reports.
+            row.update(verdict='specialized-metric', before_metric=summarize(left), after_metric=summarize(right))
         else:
             x, y = summarize(left), summarize(right)
             change = y['ratio'] / x['ratio'] - 1
