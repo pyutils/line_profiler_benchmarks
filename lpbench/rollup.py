@@ -42,7 +42,7 @@ def label(target):
 
 def resolve_manifest(args):
     from .cli import checked_history
-    history = checked_history(args.history)
+    history = checked_history(args.history, writing=args.publish)
     if args.plan is not None:
         if args.publish:
             raise ValueError('--publish requires an archived campaign, not a local plan')
@@ -443,7 +443,7 @@ def dispatch(args):
     if args.update_readme and Path(args.history).resolve() != DEFAULT_HISTORY.resolve():
         raise ValueError('--update-readme requires the standard data submodule')
     if args.all:
-        history = checked_history(args.history)
+        history = checked_history(args.history, writing=args.publish)
         manifests = [(p, historical.load_plan(p), history) for p in
                      sorted((history.parent / 'campaigns').glob('*/manifest.json'))]
         if not manifests:

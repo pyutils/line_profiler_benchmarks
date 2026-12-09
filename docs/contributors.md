@@ -51,6 +51,14 @@ Avoid emulated architecture comparisons when evaluating hardware performance.
 
 ## Machine labels, collection, and submissions
 
+Run `python -m lpbench data init` for a normal branch-based data checkout.
+Maintainers can use `data publish --merge --pin`; contributors should switch to
+an ordinary contribution branch inside the data repository, use Git to commit
+and push to their fork, and open a data PR. Benchmark writes preserve an
+explicitly selected branch. Validate before submitting with
+`python -m lpbench data validate --base origin/main` (use your actual upstream
+base if working from a fork). See [data workflow](data-workflow.md).
+
 * Use a stable, unique label for a configured host (`--machine`, defaults to
   hostname). Do not use the same label for unrelated machines. Do not claim
   different OS configurations of the same physical host are independent samples.

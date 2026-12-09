@@ -40,7 +40,10 @@ git clone --recurse-submodules https://github.com/pyutils/line_profiler_benchmar
 cd line_profiler_benchmarks
 ```
 
-For an existing checkout use `git submodule update --init --recursive`.
+For a development checkout, run `python -m lpbench data init` (attaches the
+data checkout to `main` without discarding detached commits) and then
+`python -m lpbench data sync` to fetch current data. A read-only recursive clone
+can continue using its exact pinned snapshot.
 The data repository is always mounted at
 `submodules/line_profiler_benchmarks_data`; it is independent of the profiler
 source and benchmark implementation. No ordinary command needs its path.
@@ -223,19 +226,29 @@ can miss slow cumulative degradation or select a backfilled older release).
 The history lookup orders by measurement time, not release ancestry. Prefer
 an exact run ID for gating. Commit measured JSON files and campaign manifests,
 not generated temporary environments or binaries. Review records before pushing
-publicly. If the data checkout is detached, `HEAD:main` explicitly pushes its
-commit; the push fails rather than overwriting divergent remote history:
+publicly. The default history writer attaches a detached data checkout to `main`
+when safe, without fetching; an intentional contribution branch is preserved.
 
 ```bash
-git -C submodules/line_profiler_benchmarks_data add runs/
-# For a historical campaign also add its manifest directory:
-# git -C submodules/line_profiler_benchmarks_data add campaigns/
-git -C submodules/line_profiler_benchmarks_data commit -m "Record line_profiler benchmark campaign"
-git -C submodules/line_profiler_benchmarks_data push origin HEAD:main
-git add submodules/line_profiler_benchmarks_data
+python -m lpbench data init
+python -m lpbench data status
+python -m lpbench data size
+python -m lpbench data validate
+
+# Commit and push only raw runs and campaign manifests; stage the parent pin
+# only after the canonical data repository accepts the push.
+python -m lpbench data publish --merge --pin
+# Commit the parent snapshot with the usual Git workflow when ready.
 git commit -m "Update benchmark data snapshot"
 git push
 ```
+
+`--merge` permits an ordinary merge of divergent data branches; conflicts stop
+for review. The default without `--merge` is fast-forward only. `--reports`
+explicitly includes generated reports and the data README. The data commands
+never force-push, reset, rebase, or commit the parent repository. See
+[data repository workflow](docs/data-workflow.md) for ordinary Git commands,
+merge policy, contributor PR validation, and storage decisions.
 
 ## Measurement model
 
@@ -292,8 +305,9 @@ Git commit, or push is performed by rollup.
 Pass `--campaign ID` and `--baseline REF` to pin the inputs. Missing or failed
 cases suppress their cohort's aggregate instead of changing the denominator.
 Review generated files before committing them to the data repository; `--publish`
-only writes files locally. Commit and push the data submodule first, then commit
-its updated pointer, `README.md`, and `docs/figures/` in the parent. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).
+only writes files locally. Publish selected derived artifacts with
+`python -m lpbench data publish --reports --pin`, then commit its updated
+pointer, `README.md`, and `docs/figures/` in the parent. See [historical campaigns](docs/historical-campaigns.md#publish-historical-rollups).
 
 ## Contributor measurements and cross-machine comparisons
 

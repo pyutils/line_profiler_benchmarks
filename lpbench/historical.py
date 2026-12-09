@@ -301,7 +301,7 @@ def execute_plan(plan, plan_path, retry_failed):
     verify_plan(plan)
     if not any(c['status'] != 'not-selected' for c in plan['cells']):
         raise ValueError('no selected cells; choose other Python versions or release filters')
-    history = checked_history(Path(plan['history'])) if plan['history'] else None
+    history = checked_history(Path(plan['history']), writing=True) if plan['history'] else None
     def save():
         atomic_json(plan_path, plan)
         if history is not None:

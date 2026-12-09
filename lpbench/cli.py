@@ -26,11 +26,17 @@ DATA_ROOT = ROOT / 'submodules' / 'line_profiler_benchmarks_data'
 DEFAULT_HISTORY = DATA_ROOT / 'runs'
 
 
-def checked_history(path):
+def checked_history(path, writing=False):
     path = Path(path).resolve()
     if path == DEFAULT_HISTORY.resolve() and not (DATA_ROOT / '.git').exists():
         raise ValueError('benchmark data submodule is not initialized; run '
-                         'git submodule update --init --recursive from the checkout')
+                         'python -m lpbench data init from the checkout')
+    if writing and path == DEFAULT_HISTORY.resolve():
+        from . import data
+        # Auto-attach a detached checkout before recording, but respect an
+        # intentionally selected contribution branch. No network access.
+        if data.branch(DATA_ROOT) in ('', 'main'):
+            data.init(ROOT)
     return path
 
 
@@ -226,7 +232,7 @@ def campaign(args):
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     if args.record_history:
-        args.record_history = checked_history(args.record_history)
+        args.record_history = checked_history(args.record_history, writing=True)
     benchmark_root = ROOT
     if not (benchmark_root / 'pyproject.toml').exists():
         raise ValueError('campaign must be run from a checkout of the benchmark repository')
@@ -363,13 +369,16 @@ def main(argv=None):
     p.add_argument('case', choices=CASES)
     p.add_argument('--history', type=Path, default=DEFAULT_HISTORY)
     p.add_argument('--machine')
-    from . import historical, rollup, cross_machine, coverage
+    from . import historical, rollup, cross_machine, coverage, data
     historical.add_parsers(sub, common)
     rollup.add_parser(sub)
     cross_machine.add_parser(sub)
     coverage.add_parser(sub)
+    data.add_parser(sub)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'data':
+            return data.dispatch(args, ROOT)
         if args.command == 'coverage':
             return coverage.dispatch(args)
         if args.command == 'compare-machines':
@@ -379,7 +388,7 @@ def main(argv=None):
         if args.command in ('historical', 'matrix', 'campaigns'):
             return historical.dispatch(args)
         if hasattr(args, 'history'):
-            args.history = checked_history(args.history)
+            args.history = checked_history(args.history, writing=args.command == 'record')
         if args.command == 'list':
             if args.suites:
                 for name, members in SUITES.items():

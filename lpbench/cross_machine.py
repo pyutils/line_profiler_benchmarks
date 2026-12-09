@@ -219,7 +219,7 @@ def add_parser(sub):
 def dispatch(args):
     from .cli import checked_history
     baseline, candidate = check_revision(args.baseline), check_revision(args.candidate)
-    history = checked_history(args.history)
+    history = checked_history(args.history, writing=args.publish)
     reports = []
     for path in sorted((history.parent/'campaigns').glob('*/manifest.json')):
         plan = historical.load_plan(path)

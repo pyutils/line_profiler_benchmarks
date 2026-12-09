@@ -159,16 +159,18 @@ build-toolchain mismatch suppresses relative speedups. Default backend and timer
 changes are descriptive, not like-for-like regression tests. Strict regression
 checks remain the job of `compare` and `regress`.
 
-Review and publish from the parent checkout (ensure the submodule has a local
-branch tracking main before committing):
+Review and publish from the parent checkout. Sync the branch before generating
+shared reports to avoid stale global indexes from concurrent contributors.
 
 ```bash
-name=submodules/line_profiler_benchmarks_data
-git -C "$name" status
-git -C "$name" add README.md runs campaigns reports
-git -C "$name" commit -m "Publish historical benchmark measurements and rollups"
-git -C "$name" push origin HEAD:main
-git add "$name" README.md docs/figures
+python -m lpbench data init
+python -m lpbench data publish --merge --pin  # raw records and manifests only
+python -m lpbench rollup --all --publish --update-readme
+python -m lpbench data publish --reports --pin
+git add README.md docs/figures
 git commit -m "Update benchmark data snapshot and figures"
 git push
 ```
+
+See [data repository workflow](data-workflow.md) for the policy and recovery
+commands. Ordinary contributors should omit `--reports` and submit raw data PRs.

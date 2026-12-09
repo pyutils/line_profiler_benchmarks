@@ -172,7 +172,7 @@ def dispatch(args):
         check_revision(args.baseline); check_revision(args.candidate)
         if args.baseline==args.candidate:
             raise ValueError('baseline and candidate must differ')
-    history=checked_history(args.history)
+    history=checked_history(args.history, writing=args.publish)
     names={c.name for c in select(args.case,None,args.suite)} if args.case or args.suite else None
     records=results.historical(history)
     if names is None:
